@@ -41,7 +41,7 @@ public class MainActivity extends BridgeActivity {
     private int requestedOrientationBeforeFullscreen;
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         if (customView == null) {
             configureEdgeToEdgeWindow();
