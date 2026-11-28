@@ -41,26 +41,26 @@
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z"></path><path d="M12.5 7.5v4m-2-2h4"></path></svg>
                     <span class="nav-label-full">Maya</span>
                 </button>
-                <button class="mobile-search-btn" id="mobile-search-btn" type="button" aria-label="Open search" aria-pressed="false">
+                <button class="nav-btn search-nav-btn" type="button" data-view="search" aria-label="Search">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-                    <span>Search</span>
+                    <span class="nav-label-full">Search</span>
                 </button>
             </nav>
-            <div class="search-box" id="search-box">
-                <label class="visually-hidden" for="search">Search movies and TV shows</label>
-                <input type="search" id="search" placeholder="Search movies, TV shows..." autocomplete="off" aria-controls="search-experience-content">
-                <button id="clear-search" class="clear-search-button" type="button" aria-label="Clear search" title="Clear search" hidden>
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg>
-                </button>
-                <button id="btn" type="button" aria-label="Search">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-                    <span>Search</span>
-                </button>
-            </div>
         </header>
 
         <div id="browse-content">
             <section id="search-experience" class="search-experience" aria-label="Search and discovery" hidden>
+                <div class="search-box" id="search-box">
+                    <label class="visually-hidden" for="search">Search movies and TV shows</label>
+                    <input type="search" id="search" placeholder="Search movies, TV shows..." autocomplete="off" aria-controls="search-experience-content">
+                    <button id="clear-search" class="clear-search-button" type="button" aria-label="Clear search" title="Clear search" hidden>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+                    </button>
+                    <button id="btn" type="button" aria-label="Search">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+                        <span>Search</span>
+                    </button>
+                </div>
                 <div id="search-experience-content"></div>
             </section>
             <section id="featured-hero" class="featured-hero is-loading" aria-label="Featured movies" aria-roledescription="carousel">

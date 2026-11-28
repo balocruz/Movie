@@ -30,6 +30,7 @@ export function createDetails({ page, browseContent, genreBar, onBack, onPlay, o
     let activeTitle = null;
     let requestId = 0;
     let seasonRequestId = 0;
+    let returnFocus = null;
 
     function updateListButton() {
         const saved = activeTitle && isInMyList(activeTitle.item, activeTitle.type);
@@ -306,10 +307,12 @@ export function createDetails({ page, browseContent, genreBar, onBack, onPlay, o
     function show(item, type, historyEntry = null) {
         const id = ++requestId;
         seasonRequestId++;
+        returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const itemType = type || item.media_type || (item.first_air_date ? "tv" : "movie");
         activeTitle = { item: { ...item, media_type: itemType }, type: itemType, historyEntry };
         browseContent.hidden = true;
         page.hidden = false;
+        page.closest("#browse-page")?.classList.add("details-open");
         page.classList.remove("is-loading");
         genreBar.hidden = true;
         typeLabel.textContent = itemType === "tv" ? "TV SERIES" : "FILM";
@@ -340,6 +343,8 @@ export function createDetails({ page, browseContent, genreBar, onBack, onPlay, o
             updateListButton();
             onListChange?.(saved);
         };
+        window.scrollTo({ top: 0, behavior: "auto" });
+        window.requestAnimationFrame(() => backButton.focus({ preventScroll: true }));
         loadDetails(item, itemType, id);
     }
 
@@ -347,9 +352,17 @@ export function createDetails({ page, browseContent, genreBar, onBack, onPlay, o
         requestId++;
         seasonRequestId++;
         page.hidden = true;
+        page.closest("#browse-page")?.classList.remove("details-open");
         browseContent.hidden = false;
         genreBar.hidden = false;
         onBack();
+        const focusTarget = returnFocus;
+        returnFocus = null;
+        window.requestAnimationFrame(() => {
+            if (focusTarget?.isConnected && !focusTarget.closest("[hidden]")) {
+                focusTarget.focus({ preventScroll: true });
+            }
+        });
     }
 
     retryButton.addEventListener("click", () => {

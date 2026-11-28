@@ -13,11 +13,9 @@ const contentContainer = document.getElementById("categories-container");
 const detailsPage = document.getElementById("details-page");
 const browsePage = document.getElementById("browse-page");
 const chatPage = document.getElementById("chat-page");
-const searchBox = document.getElementById("search-box");
 const clearSearchButton = document.getElementById("clear-search");
 const searchExperience = document.getElementById("search-experience");
 const searchExperienceContent = document.getElementById("search-experience-content");
-const mobileSearchButton = document.getElementById("mobile-search-btn");
 const navButtons = document.querySelectorAll(".nav-btn");
 const primaryNav = document.querySelector(".primary-nav");
 const navExpandToggle = document.getElementById("nav-expand-toggle");
@@ -41,7 +39,6 @@ const chat = createChat({
     onOpen: (item, type) => {
         browsePage.classList.remove("chat-mode");
         chatPage.hidden = true;
-        searchBox.hidden = false;
         hero.setVisible(false);
         details.show(item, type);
     },
@@ -65,10 +62,11 @@ function setNavigation(view) {
 }
 
 let navPointerInside = false;
-let navHasFocus = false;
 let navPinnedOpen = false;
 function syncNavigationExpansion() {
-    const expanded = navPointerInside || navHasFocus || navPinnedOpen;
+    // Keep the compact sidebar stable for remotes and keyboards. It expands
+    // on mouse hover, or when its explicit toggle is chosen.
+    const expanded = navPointerInside || navPinnedOpen;
     browsePage.classList.toggle("nav-expanded", expanded);
     navExpandToggle.setAttribute("aria-expanded", String(expanded));
     navExpandToggle.setAttribute("aria-label", expanded ? "Collapse navigation" : "Expand navigation");
@@ -85,17 +83,7 @@ primaryNav.addEventListener("pointerleave", (event) => {
     navPointerInside = false;
     syncNavigationExpansion();
 });
-primaryNav.addEventListener("focusin", () => {
-    navHasFocus = true;
-    syncNavigationExpansion();
-});
-primaryNav.addEventListener("focusout", (event) => {
-    if (primaryNav.contains(event.relatedTarget)) return;
-    navHasFocus = false;
-    syncNavigationExpansion();
-});
 navExpandToggle.addEventListener("click", () => {
-    navHasFocus = false;
     navPinnedOpen = !navPinnedOpen;
     syncNavigationExpansion();
 });
@@ -151,15 +139,16 @@ library = createLibrary({
 });
 
 function restoreCurrentView() {
+    const searchOpen = currentView === "search" && isSearchMode;
     browsePage.classList.toggle("chat-mode", currentView === "chat");
+    browsePage.classList.toggle("search-mode", searchOpen);
     detailsPage.hidden = true;
     chatPage.hidden = currentView !== "chat";
-    searchBox.hidden = currentView !== "home";
     browseContent.hidden = currentView === "chat";
-    searchExperience.hidden = currentView !== "home" || !isSearchMode;
-    contentContainer.hidden = isSearchMode && currentView === "home";
-    genreBar.hidden = currentView !== "home" || isSearchMode;
-    hero.setVisible(currentView === "home" && isHomeFeed && !isSearchMode);
+    searchExperience.hidden = !searchOpen;
+    contentContainer.hidden = searchOpen;
+    genreBar.hidden = currentView !== "home" || searchOpen;
+    hero.setVisible(currentView === "home" && isHomeFeed && !searchOpen);
     if (currentView === "history") library.renderRecent();
     if (currentView === "my-list") library.renderMyList();
 }
@@ -176,15 +165,28 @@ details = createDetails({
 });
 
 function showView(view) {
-    searchController?.close();
-    isSearchMode = false;
     setNavigation(view);
+    browsePage.classList.remove("details-open");
+    if (view === "search") {
+        isHomeFeed = false;
+        browsePage.classList.remove("chat-mode");
+        detailsPage.hidden = true;
+        chatPage.hidden = true;
+        browseContent.hidden = false;
+        genreBar.hidden = true;
+        hero.setVisible(false);
+        searchController?.openDiscovery();
+        return;
+    }
+
+    if (isSearchMode) searchController?.close();
+    isSearchMode = false;
     isHomeFeed = view === "home";
     hero.setVisible(isHomeFeed);
     browsePage.classList.toggle("chat-mode", view === "chat");
+    browsePage.classList.remove("search-mode");
     detailsPage.hidden = true;
     chatPage.hidden = view !== "chat";
-    searchBox.hidden = view !== "home";
     browseContent.hidden = view === "chat";
     searchExperience.hidden = true;
     contentContainer.hidden = false;
@@ -197,19 +199,17 @@ function showView(view) {
 
 navButtons.forEach((button) => {
     button.addEventListener("click", () => {
-        navHasFocus = false;
         navPinnedOpen = false;
         syncNavigationExpansion();
-        if (button.dataset.view === "home") searchInput.value = "";
         showView(button.dataset.view);
     });
 });
 
 genreButtons.forEach((button) => {
     button.addEventListener("click", () => {
-        searchController?.close();
-        isSearchMode = false;
         setNavigation("home");
+        if (isSearchMode) searchController?.close();
+        isSearchMode = false;
         isHomeFeed = button.dataset.genre === "all";
         hero.setVisible(isHomeFeed);
         detailsPage.hidden = true;
@@ -246,11 +246,8 @@ searchController = createSearch({
         searchExperience.hidden = !open;
         contentContainer.hidden = open;
         browsePage.classList.toggle("search-mode", open);
-        mobileSearchButton.setAttribute("aria-pressed", String(open));
         if (open) {
-            setNavigation("home");
-            currentView = "home";
-            searchBox.hidden = false;
+            setNavigation("search");
             browsePage.classList.remove("chat-mode");
             hero.setVisible(false);
             detailsPage.hidden = true;
@@ -258,8 +255,18 @@ searchController = createSearch({
             browseContent.hidden = false;
             genreBar.hidden = true;
         } else {
-            genreBar.hidden = currentView !== "home";
-            hero.setVisible(currentView === "home" && isHomeFeed);
+            if (currentView === "search") {
+                setNavigation("home");
+                isHomeFeed = true;
+                browseContent.hidden = false;
+                genreBar.hidden = false;
+                contentContainer.hidden = false;
+                hero.setVisible(true);
+                catalog.loadHome();
+            } else {
+                genreBar.hidden = currentView !== "home";
+                hero.setVisible(currentView === "home" && isHomeFeed);
+            }
         }
     },
     onGenre: (selectedGenre) => {
@@ -272,8 +279,6 @@ searchController = createSearch({
     },
     onOpen: (item, type) => details.show(item, type)
 });
-
-mobileSearchButton.addEventListener("click", () => searchController.openDiscovery());
 
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !detailsPage.hidden && !player.isPlaying()) details.close();

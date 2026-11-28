@@ -41,6 +41,22 @@ public class MainActivity extends BridgeActivity {
     private int requestedOrientationBeforeFullscreen;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (customView == null) {
+            configureEdgeToEdgeWindow();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && customView == null) {
+            configureEdgeToEdgeWindow();
+        }
+    }
+
+    @Override
     @SuppressLint("SetJavaScriptEnabled")
     @SuppressWarnings("deprecation")
     public void onCreate(Bundle savedInstanceState) {
@@ -300,6 +316,10 @@ public class MainActivity extends BridgeActivity {
         WindowInsetsControllerCompat bars = new WindowInsetsControllerCompat(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
+        // Keep the app immersive during normal browsing. Android reveals the
+        // bars temporarily when the user swipes from an edge, then hides them.
+        bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        bars.hide(WindowInsetsCompat.Type.systemBars());
     }
 
     private void applySafeAreaCss(WebView webView, WindowInsetsCompat insets) {

@@ -1613,7 +1613,7 @@ main {
     inset: auto 0 0;
     z-index: 9998;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 5px;
     padding: 7px max(12px, env(safe-area-inset-right))
       calc(8px + env(safe-area-inset-bottom))
@@ -3624,108 +3624,6 @@ main {
   }
 }
 
-@media (max-width: 760px) {
-  .featured-hero {
-    min-height: clamp(470px, 69svh, 650px);
-    align-items: end;
-    margin-bottom: 23px;
-    border-radius: 12px;
-  }
-  .featured-slides::after {
-    background:
-      linear-gradient(
-        0deg,
-        rgba(7, 8, 9, 0.98) 0%,
-        rgba(7, 8, 9, 0.91) 34%,
-        rgba(7, 8, 9, 0.44) 70%,
-        rgba(7, 8, 9, 0.08) 100%
-      ),
-      linear-gradient(90deg, rgba(8, 9, 10, 0.23), transparent 85%);
-  }
-  .featured-slide img {
-    object-position: center 28%;
-  }
-  .featured-copy {
-    width: 100%;
-    padding: 22px 18px 78px;
-    margin: 0;
-  }
-  .featured-eyebrow {
-    margin-bottom: 11px;
-    font-size: 0.66rem;
-  }
-  .featured-title {
-    max-width: 16ch;
-    margin-bottom: 9px;
-    font-size: clamp(2rem, 8vw, 3.2rem);
-  }
-  .featured-meta {
-    margin-bottom: 9px;
-    font-size: 0.82rem;
-  }
-  .featured-genres {
-    gap: 6px;
-    margin-bottom: 9px;
-  }
-  .featured-genre {
-    padding: 4px 8px;
-    font-size: 0.65rem;
-  }
-  .featured-overview {
-    margin-bottom: 16px;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    -webkit-line-clamp: 3;
-  }
-  .featured-actions button {
-    min-height: 43px;
-    padding: 9px 16px;
-    font-size: 0.88rem;
-  }
-  .featured-controls {
-    right: 14px;
-    bottom: 18px;
-    gap: 7px;
-  }
-  .featured-arrow {
-    width: 34px;
-    height: 34px;
-  }
-  .featured-dot {
-    width: 7px;
-    height: 7px;
-  }
-  .featured-dot.is-active {
-    width: 18px;
-  }
-  .featured-status {
-    padding: 22px 18px;
-  }
-  .featured-hero.is-loading::after {
-    right: 9%;
-    bottom: 38%;
-    width: 36%;
-    height: 34%;
-  }
-}
-
-@media (max-width: 380px) {
-  .featured-hero {
-    min-height: 480px;
-  }
-  .featured-copy {
-    padding-right: 14px;
-    padding-left: 14px;
-  }
-  .featured-overview {
-    -webkit-line-clamp: 2;
-  }
-  .featured-controls {
-    right: 12px;
-    bottom: 16px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .featured-slide,
   .featured-dot {
@@ -5274,99 +5172,6 @@ main {
   }
 }
 
-.mobile-search-btn {
-  display: none;
-}
-
-@media (max-width: 760px) {
-  .primary-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .mobile-search-btn {
-    display: flex;
-    min-width: 0;
-    min-height: 54px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 5px 2px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    color: #969d9f;
-    background: transparent;
-    font: inherit;
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 1.1;
-    cursor: pointer;
-    transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 120ms ease;
-  }
-
-  .mobile-search-btn svg {
-    display: block;
-    width: 21px;
-    height: 21px;
-    flex: 0 0 auto;
-  }
-
-  .mobile-search-btn:hover,
-  .mobile-search-btn:focus-visible,
-  .mobile-search-btn[aria-pressed="true"] {
-    border-color: rgba(224, 42, 51, 0.3);
-    color: #fff;
-    background: linear-gradient(180deg, rgba(107, 23, 29, 0.3), rgba(45, 22, 24, 0.74));
-  }
-
-  .mobile-search-btn:active {
-    transform: scale(0.94);
-  }
-
-  .app-header .search-box {
-    display: none;
-  }
-
-  #browse-page.search-mode .app-header .search-box:not([hidden]) {
-    display: flex;
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
-@media (max-width: 480px) {
-  .mobile-search-btn {
-    min-height: 54px;
-    gap: 3px;
-    padding: 5px 1px;
-    font-size: 0.66rem;
-  }
-
-  .mobile-search-btn svg {
-    width: 19px;
-    height: 19px;
-  }
-}
-
-@media (max-width: 360px) {
-  .primary-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .mobile-search-btn {
-    font-size: 0.61rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mobile-search-btn {
-    transition: none;
-  }
-  .mobile-search-btn:active {
-    transform: none;
-  }
-}
-
 @media (max-width: 760px) {
   .search-box {
     align-items: center;
@@ -5672,14 +5477,6 @@ main#browse-page {
   #categories-container .ranked-movie-card::before { top: -15px; left: -18px; font-size: 8.8rem; }
   #categories-container .ranked-movie-card .image-cover,
   #categories-container .ranked-movie-card .card-info { margin-left: 14px; }
-  .featured-hero { min-height: clamp(420px, 122vw, 570px); border-radius: 13px; }
-  .featured-slide img { object-position: 58% center; }
-  .featured-slides::after {
-    background: linear-gradient(0deg, #101010 0%, rgba(8, 9, 10, 0.9) 20%, rgba(8, 9, 10, 0.36) 62%, rgba(8, 9, 10, 0.12) 100%), linear-gradient(90deg, rgba(8, 9, 10, 0.42), transparent 90%);
-  }
-  .featured-copy { width: calc(100% - 32px); max-width: none; margin-left: 16px; padding: 36px 0 72px; }
-  .featured-title { max-width: 15ch; font-size: clamp(2rem, 10vw, 3rem); }
-  .featured-overview { max-width: 42ch; -webkit-line-clamp: 3; }
   #details-page .details-hero { min-height: clamp(520px, 155vw, 680px); }
   #details-page .details-backdrop { object-position: 58% center; }
   #details-page .details-shade {
@@ -5700,7 +5497,6 @@ main#browse-page {
 }
 
 @media (max-width: 390px) {
-  .featured-hero { min-height: 475px; }
   .featured-actions button { min-height: 43px; padding: 9px 14px; }
   .player-actions { width: 100%; justify-content: flex-start; }
   .player-heading { flex-basis: 100%; }
@@ -5747,42 +5543,6 @@ main#browse-page {
 @media (prefers-reduced-motion: reduce) {
   .search-skeleton-poster,
   .search-skeleton-line { animation: none; background: #202325; }
-}
-
-/* Keep the mobile featured artwork full-bleed and the player header readable. */
-@media (max-width: 760px) {
-  #browse-page {
-    --mobile-page-gutter: clamp(16px, 3.2vw, 52px);
-  }
-
-  #browse-page #featured-hero {
-    width: auto;
-    min-height: clamp(390px, 112vw, 470px);
-    margin-left: calc(0px - var(--mobile-page-gutter));
-    margin-right: calc(0px - var(--mobile-page-gutter));
-    border-right: 0;
-    border-left: 0;
-    border-radius: 0;
-  }
-
-  #browse-page #featured-hero .featured-copy {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 24px clamp(20px, 5vw, 38px) 72px;
-  }
-
-  #browse-page #featured-hero .featured-slide img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-@media (max-width: 390px) {
-  #browse-page #featured-hero {
-    min-height: clamp(380px, 112vw, 430px);
-  }
 }
 
 @media (max-width: 600px) {
@@ -5876,12 +5636,12 @@ main#browse-page {
 
 /* Let the home and details artwork run to the top and edges of mobile screens. */
 @media (max-width: 760px) {
-  #browse-page:has(#featured-hero:not([hidden])) {
+  #browse-page.home-hero-visible {
     position: relative;
     padding-top: 0;
   }
 
-  #browse-page:has(#featured-hero:not([hidden])) .app-header {
+  #browse-page.home-hero-visible .app-header {
     position: absolute;
     z-index: 30;
     top: max(8px, env(safe-area-inset-top), var(--native-safe-area-top));
@@ -5894,7 +5654,7 @@ main#browse-page {
     margin: 0;
   }
 
-  #browse-page:has(#featured-hero:not([hidden])) .app-header .logo {
+  #browse-page.home-hero-visible .app-header .logo {
     display: inline-flex;
     width: 42px;
     height: 42px;
@@ -5911,7 +5671,7 @@ main#browse-page {
     line-height: 0;
   }
 
-  #browse-page:has(#featured-hero:not([hidden])) .app-header .logo img {
+  #browse-page.home-hero-visible .app-header .logo img {
     display: block;
     width: 34px;
     height: 34px;
@@ -5919,11 +5679,11 @@ main#browse-page {
     border: 0;
   }
 
-  #browse-page:has(#details-page:not([hidden])) {
+  #browse-page.details-open {
     padding-top: 0;
   }
 
-  #browse-page:has(#details-page:not([hidden])) .app-header {
+  #browse-page.details-open .app-header {
     display: none;
   }
 
@@ -6098,20 +5858,18 @@ main#browse-page {
   }
 }
 
-/* Search stays in its own scroll area and never reveals the home catalogue. */
+/* Search is a separate destination and never reveals the home catalogue. */
 #categories-container[hidden] {
   display: none !important;
 }
 
 #browse-page.search-mode {
-  display: flex;
-  height: 100dvh;
-  min-height: 0;
-  flex-direction: column;
-  overflow: hidden;
+  display: block;
+  min-height: 100dvh;
+  overflow: visible;
 }
 
-#browse-page.search-mode:has(#details-page:not([hidden])) {
+#browse-page.search-mode.details-open {
   display: block;
   height: auto;
   min-height: 100dvh;
@@ -6125,11 +5883,10 @@ main#browse-page {
 }
 
 #browse-page.search-mode > #browse-content {
-  display: flex;
+  display: block;
   width: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
+  min-height: 100dvh;
+  overflow: visible;
 }
 
 #browse-page.search-mode > #browse-content > [hidden],
@@ -6142,12 +5899,9 @@ main#browse-page {
 #browse-page.search-mode #search-experience:not([hidden]) {
   width: min(1240px, 100%);
   min-width: 0;
-  min-height: 0;
-  flex: 1 1 auto;
   margin: 0 auto;
   overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow-y: visible;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   background: radial-gradient(ellipse at 50% 0%, rgba(110, 24, 31, 0.11), transparent 48%);
 }
@@ -6458,189 +6212,17 @@ main#browse-page {
   }
 }
 
-/* Carry the cinematic home and details treatment onto tablet and desktop. */
-@media (min-width: 761px) {
-  #browse-page #featured-hero {
-    width: 100%;
-    min-height: clamp(520px, 68vh, 740px);
-    border-radius: 15px;
-  }
-
-  #browse-page #featured-hero .featured-copy {
-    width: min(760px, 68%);
-    max-width: none;
-    margin-left: clamp(34px, 5vw, 76px);
-    padding-top: clamp(54px, 8vh, 88px);
-    padding-bottom: 96px;
-  }
-
-  #browse-page #featured-hero .featured-slide img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 30%;
-  }
-
-  #browse-page #featured-hero .featured-title {
-    font-size: clamp(2.8rem, 5vw, 5.2rem);
-  }
-
-  #browse-page #featured-hero .featured-overview {
-    max-width: 60ch;
-    font-size: clamp(0.96rem, 1.15vw, 1.08rem);
-  }
-
-  #details-page .details-hero {
-    min-height: clamp(560px, 70vh, 800px);
-    border-radius: 15px;
-  }
-
-  #details-page .details-backdrop {
-    object-position: center 27%;
-  }
-
-  #details-page .details-shade {
-    background:
-      linear-gradient(90deg, rgba(7, 9, 10, 0.97) 0%, rgba(7, 9, 10, 0.82) 38%, rgba(7, 9, 10, 0.22) 76%, rgba(7, 9, 10, 0.1) 100%),
-      linear-gradient(0deg, #101010 0%, rgba(7, 9, 10, 0.65) 16%, transparent 60%),
-      linear-gradient(180deg, rgba(7, 9, 10, 0.48), transparent 23%);
-  }
-
-  #details-page .details-copy {
-    width: min(820px, 72%);
-    padding: clamp(54px, 8vh, 88px) clamp(34px, 5vw, 76px) 76px;
-  }
-
-  #details-page .details-title {
-    max-width: 16ch;
-    font-size: clamp(2.8rem, 5vw, 5.2rem);
-  }
-
-  #details-page .details-overview {
-    max-width: 62ch;
-    font-size: clamp(0.96rem, 1.15vw, 1.08rem);
-  }
-}
-
-/* Wide screens get a full-bleed backdrop, with navigation and search above it. */
-@media (min-width: 1101px) {
-  #browse-page:has(#featured-hero:not([hidden])),
-  #browse-page:has(#details-page:not([hidden])) {
-    position: relative;
-    padding-top: 0;
-  }
-
-  #browse-page:has(#featured-hero:not([hidden])) .app-header,
-  #browse-page:has(#details-page:not([hidden])) .app-header {
-    position: absolute;
-    z-index: 30;
-    top: max(18px, env(safe-area-inset-top));
-    right: clamp(28px, 4vw, 72px);
-    left: clamp(28px, 4vw, 72px);
-    margin: 0;
-  }
-
-  #browse-page #featured-hero {
-    width: auto;
-    min-height: clamp(620px, 78svh, 900px);
-    margin: 0 calc(0px - clamp(18px, 3vw, 52px)) clamp(34px, 4vw, 54px);
-    border: 0;
-    border-radius: 0;
-  }
-
-  #browse-page #featured-hero .featured-copy {
-    width: min(820px, 62%);
-    margin-left: clamp(76px, 8vw, 142px);
-    padding: 130px 0 112px;
-  }
-
-  #browse-page #featured-hero .featured-slides::after {
-    background:
-      linear-gradient(90deg, rgba(7, 8, 9, 0.96) 0%, rgba(7, 8, 9, 0.78) 34%, rgba(7, 8, 9, 0.22) 72%, rgba(7, 8, 9, 0.08) 100%),
-      linear-gradient(0deg, #101010 0%, rgba(7, 8, 9, 0.65) 14%, transparent 55%),
-      linear-gradient(180deg, rgba(7, 8, 9, 0.42), transparent 26%);
-  }
-
-  #browse-page #featured-hero .featured-title {
-    font-size: clamp(3.6rem, 5.2vw, 6.2rem);
-  }
-
-  #browse-page #featured-hero .featured-controls {
-    right: clamp(32px, 5vw, 84px);
-    bottom: 32px;
-  }
-
-  #browse-page:has(#details-page:not([hidden])) #details-page {
-    width: auto;
-    margin: 0 calc(0px - clamp(18px, 3vw, 52px)) 0;
-  }
-
-  #browse-page:has(#details-page:not([hidden])) #details-page .back-button {
-    position: absolute;
-    z-index: 6;
-    top: clamp(88px, 11vh, 132px);
-    left: clamp(28px, 4vw, 72px);
-    margin: 0;
-    border-color: rgba(255, 255, 255, 0.2);
-    background: rgba(10, 12, 13, 0.62);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    backdrop-filter: blur(12px);
-  }
-
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-hero {
-    min-height: clamp(680px, 82svh, 960px);
-    border: 0;
-    border-radius: 0;
-  }
-
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-copy {
-    width: min(900px, 66%);
-    padding: 160px clamp(76px, 8vw, 142px) 92px;
-  }
-
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-title {
-    font-size: clamp(3.6rem, 5.2vw, 6.2rem);
-  }
-
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-content {
-    padding-top: clamp(38px, 5vw, 64px);
-  }
-}
-
-/* Keep mobile backdrops prominent while reducing the crop from full-height cover. */
-@media (max-width: 760px) {
-  #browse-page #featured-hero .featured-slides,
-  #details-page .details-hero {
-    background-color: #101010;
-  }
-
-  #browse-page #featured-hero .featured-slide img,
-  #details-page .details-backdrop {
-    object-fit: cover;
-    object-position: center 28%;
-  }
-
-  #browse-page #featured-hero .featured-slide img {
-    height: 82%;
-  }
-
-  #details-page .details-backdrop {
-    inset: 0 0 auto;
-    height: 82%;
-  }
-}
-
 /* Short landscape screens need a compact, full-bleed hero instead of the
    portrait-sized minimum heights used by the regular desktop breakpoints. */
 @media (orientation: landscape) and (max-height: 760px) {
-  #browse-page:has(#featured-hero:not([hidden])),
-  #browse-page:has(#details-page:not([hidden])) {
+  #browse-page.home-hero-visible,
+  #browse-page.details-open {
     position: relative;
     padding-top: 0;
   }
 
-  #browse-page:has(#featured-hero:not([hidden])) .app-header,
-  #browse-page:has(#details-page:not([hidden])) .app-header {
+  #browse-page.home-hero-visible .app-header,
+  #browse-page.details-open .app-header {
     position: absolute;
     z-index: 30;
     top: max(8px, env(safe-area-inset-top), var(--native-safe-area-top));
@@ -6719,18 +6301,18 @@ main#browse-page {
     bottom: 12px;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page {
+  #browse-page.details-open #details-page {
     width: auto;
     margin: 0 calc(0px - clamp(18px, 3vw, 52px));
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-hero {
+  #browse-page.details-open #details-page .details-hero {
     height: min(72svh, 500px);
     min-height: 300px;
     border-radius: 0;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-backdrop {
+  #browse-page.details-open #details-page .details-backdrop {
     inset: 0;
     width: 100%;
     height: 100%;
@@ -6738,29 +6320,29 @@ main#browse-page {
     object-position: center 28%;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-copy {
+  #browse-page.details-open #details-page .details-copy {
     width: min(720px, 68%);
     padding: max(clamp(88px, 13svh, 112px), calc(var(--native-safe-area-top) + 60px)) clamp(22px, 5vw, 72px) 42px;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-title {
+  #browse-page.details-open #details-page .details-title {
     max-width: 18ch;
     margin-bottom: 8px;
     font-size: clamp(2.1rem, 4.5vw, 3.8rem);
     line-height: 1;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-meta,
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-genres {
+  #browse-page.details-open #details-page .details-meta,
+  #browse-page.details-open #details-page .details-genres {
     margin-bottom: 10px;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-actions button {
+  #browse-page.details-open #details-page .details-actions button {
     min-height: 42px;
     padding-block: 8px;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .back-button {
+  #browse-page.details-open #details-page .back-button {
     top: max(58px, 9svh, calc(var(--native-safe-area-top) + 10px));
     left: clamp(18px, 3vw, 52px);
   }
@@ -6781,12 +6363,12 @@ main#browse-page {
     display: none;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-hero {
+  #browse-page.details-open #details-page .details-hero {
     height: 78svh;
     min-height: 250px;
   }
 
-  #browse-page:has(#details-page:not([hidden])) #details-page .details-copy {
+  #browse-page.details-open #details-page .details-copy {
     padding-top: max(66px, calc(var(--native-safe-area-top) + 52px));
     padding-bottom: 24px;
   }
@@ -6794,12 +6376,12 @@ main#browse-page {
 
 /* Keep web content clear of Android's system bars when drawing edge to edge. */
 @media (max-width: 760px) {
-  #browse-page:not(:has(#featured-hero:not([hidden]))):not(:has(#details-page:not([hidden]))) {
+  #browse-page:not(.home-hero-visible):not(.details-open) {
     padding-top: max(12px, env(safe-area-inset-top), var(--native-safe-area-top));
   }
 
-  #browse-page:has(#featured-hero:not([hidden])) .app-header,
-  #browse-page:has(#details-page:not([hidden])) #details-page .back-button {
+  #browse-page.home-hero-visible .app-header,
+  #browse-page.details-open #details-page .back-button {
     top: max(12px, env(safe-area-inset-top), var(--native-safe-area-top));
   }
 
@@ -6814,5 +6396,345 @@ main#browse-page {
   .primary-nav {
     top: max(72px, env(safe-area-inset-top), var(--native-safe-area-top));
     bottom: max(20px, env(safe-area-inset-bottom), var(--native-safe-area-bottom));
+  }
+}
+
+/* Search lives in its own destination instead of competing with the home header. */
+#browse-page.search-mode .search-experience .search-box {
+  display: flex;
+  width: min(720px, 100%);
+  max-width: none;
+  margin: 0 auto clamp(18px, 3vw, 30px);
+}
+
+@media (max-width: 760px) {
+  .primary-nav .nav-btn[data-view="search"] .nav-label-full {
+    display: inline;
+  }
+}
+
+/*
+  Cinematic hero layout: mobile is the base layout. The two breakpoints below
+  only add space for larger screens, avoiding overlapping max/min overrides.
+*/
+#browse-page {
+  --hero-inline-gutter: max(16px, env(safe-area-inset-right), env(safe-area-inset-left));
+}
+
+#browse-page.home-hero-visible {
+  position: relative;
+  padding-top: 0;
+}
+
+#browse-page.home-hero-visible .app-header {
+  position: absolute;
+  z-index: 30;
+  top: max(8px, env(safe-area-inset-top), var(--native-safe-area-top));
+  right: var(--hero-inline-gutter);
+  left: var(--hero-inline-gutter);
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  margin: 0;
+}
+
+#browse-page.home-hero-visible .app-header .logo {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(10, 12, 13, 0.58);
+  backdrop-filter: blur(12px);
+  font-size: 0;
+  line-height: 0;
+}
+
+#browse-page.home-hero-visible .app-header .logo img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  border: 0;
+}
+
+#browse-page #featured-hero {
+  width: auto;
+  min-height: clamp(430px, 112vw, 560px);
+  align-items: end;
+  margin: 0 calc(0px - var(--hero-inline-gutter)) 22px;
+  border: 0;
+  border-radius: 0;
+  background: #101010;
+}
+
+#browse-page #featured-hero .featured-slides,
+#browse-page #featured-hero .featured-slide,
+#browse-page #featured-hero .featured-slide img {
+  width: 100%;
+  height: 100%;
+}
+
+#browse-page #featured-hero .featured-slide img {
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+#browse-page #featured-hero .featured-slides::after {
+  background:
+    linear-gradient(0deg, #101010 0%, rgba(7, 8, 9, 0.93) 22%, rgba(7, 8, 9, 0.38) 66%, rgba(7, 8, 9, 0.1) 100%),
+    linear-gradient(90deg, rgba(8, 9, 10, 0.52), transparent 88%);
+}
+
+#browse-page #featured-hero .featured-copy {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: max(94px, calc(var(--native-safe-area-top) + 74px)) clamp(20px, 5vw, 38px) 74px;
+}
+
+#browse-page #featured-hero .featured-title {
+  max-width: 16ch;
+  font-size: clamp(2rem, 9.6vw, 3.15rem);
+}
+
+#browse-page #featured-hero .featured-overview {
+  max-width: 44ch;
+  -webkit-line-clamp: 3;
+}
+
+#browse-page.details-open {
+  padding-top: 0;
+}
+
+#browse-page.details-open .app-header {
+  display: none;
+}
+
+#browse-page.details-open #details-page {
+  width: auto;
+  margin-right: calc(0px - var(--hero-inline-gutter));
+  margin-left: calc(0px - var(--hero-inline-gutter));
+}
+
+#browse-page.details-open #details-page .details-hero {
+  min-height: clamp(500px, 132vw, 680px);
+  border: 0;
+  border-radius: 0;
+  background: #101010;
+}
+
+#browse-page.details-open #details-page .details-backdrop {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+
+#browse-page.details-open #details-page .details-copy {
+  width: 100%;
+  padding: max(92px, calc(var(--native-safe-area-top) + 72px)) clamp(20px, 5vw, 38px) 34px;
+}
+
+@media (min-width: 761px) {
+  #browse-page {
+    --hero-inline-gutter: clamp(18px, 3vw, 52px);
+  }
+
+  #browse-page.home-hero-visible .app-header,
+  #browse-page.details-open .app-header {
+    top: max(18px, env(safe-area-inset-top), var(--native-safe-area-top));
+    right: var(--hero-inline-gutter);
+    left: var(--hero-inline-gutter);
+  }
+
+  #browse-page.details-open .app-header {
+    display: flex;
+  }
+
+  #browse-page.home-hero-visible .app-header .logo {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+
+  #browse-page #featured-hero,
+  #browse-page.details-open #details-page {
+    width: calc(100% + 82px + (2 * var(--hero-inline-gutter)));
+    margin-right: calc(0px - var(--hero-inline-gutter));
+    margin-left: calc(-82px - var(--hero-inline-gutter));
+  }
+
+  #browse-page #featured-hero {
+    min-height: clamp(540px, 72svh, 780px);
+    margin-bottom: clamp(28px, 4vw, 52px);
+  }
+
+  #browse-page #featured-hero .featured-copy {
+    width: min(760px, 62%);
+    padding: clamp(116px, 14svh, 160px) 0 100px;
+    margin-left: clamp(106px, 11vw, 164px);
+  }
+
+  #browse-page #featured-hero .featured-title {
+    font-size: clamp(3rem, 5.2vw, 5.6rem);
+  }
+
+  #browse-page #featured-hero .featured-overview {
+    max-width: 58ch;
+    font-size: clamp(0.95rem, 1.2vw, 1.08rem);
+  }
+
+  #browse-page.details-open #details-page .details-hero {
+    min-height: clamp(600px, 76svh, 860px);
+  }
+
+  #browse-page.details-open #details-page .details-copy {
+    width: min(820px, 64%);
+    padding: clamp(132px, 16svh, 178px) 0 84px;
+    margin-left: clamp(106px, 11vw, 164px);
+  }
+
+  #browse-page.details-open #details-page .details-title {
+    max-width: 16ch;
+    font-size: clamp(3rem, 5.2vw, 5.6rem);
+  }
+}
+
+@media (min-width: 1101px) {
+  #browse-page #featured-hero {
+    min-height: clamp(640px, 82svh, 920px);
+  }
+
+  #browse-page.details-open #details-page .details-hero {
+    min-height: clamp(680px, 84svh, 960px);
+  }
+}
+
+/* Android TV and other remote-driven layouts: precise, low-cost focus states. */
+@media (hover: none) and (min-width: 761px) {
+  .primary-nav,
+  #browse-page.home-hero-visible .app-header .logo,
+  #browse-page.details-open #details-page .back-button,
+  #browse-page.search-mode .search-results-toolbar {
+    backdrop-filter: none;
+  }
+
+  .featured-slide,
+  .movie-card,
+  .nav-btn,
+  .genre-btn,
+  .see-more-btn,
+  .featured-actions button,
+  .featured-arrow,
+  .featured-dot {
+    transition-duration: 120ms;
+  }
+
+  .movie-card:focus,
+  .movie-card:focus-visible,
+  .nav-expand-toggle:focus,
+  .nav-expand-toggle:focus-visible,
+  .nav-btn:focus,
+  .nav-btn:focus-visible,
+  .genre-btn:focus,
+  .genre-btn:focus-visible,
+  .see-more-btn:focus,
+  .see-more-btn:focus-visible,
+  .featured-actions button:focus,
+  .featured-actions button:focus-visible,
+  .featured-arrow:focus,
+  .featured-arrow:focus-visible,
+  .featured-dot:focus,
+  .featured-dot:focus-visible,
+  .back-button:focus,
+  .back-button:focus-visible {
+    outline: 0;
+  }
+
+  #categories-container .movie-card:focus,
+  #categories-container .movie-card:focus-visible,
+  .search-experience .movie-card:focus,
+  .search-experience .movie-card:focus-visible,
+  #details-page .details-recommendations .movie-card:focus,
+  #details-page .details-recommendations .movie-card:focus-visible {
+    position: relative;
+    z-index: 2;
+    transform: translateY(-2px) scale(1.015);
+    border-color: #ff6972;
+    box-shadow: 0 0 0 2px rgba(229, 9, 20, 0.9), 0 10px 22px rgba(0, 0, 0, 0.34);
+  }
+
+  .primary-nav .nav-btn:focus,
+  .primary-nav .nav-btn:focus-visible,
+  .nav-expand-toggle:focus,
+  .nav-expand-toggle:focus-visible,
+  .genre-btn:focus,
+  .genre-btn:focus-visible,
+  .see-more-btn:focus,
+  .see-more-btn:focus-visible,
+  .featured-actions button:focus,
+  .featured-actions button:focus-visible,
+  .featured-arrow:focus,
+  .featured-arrow:focus-visible,
+  .featured-dot:focus,
+  .featured-dot:focus-visible,
+  .back-button:focus,
+  .back-button:focus-visible {
+    border-color: #ff5862;
+    color: #fff;
+    background-color: rgba(132, 24, 31, 0.86);
+    box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.7);
+  }
+
+  #categories-container .horizontal-row,
+  .search-discovery-chips,
+  .details-person-row,
+  .details-recommendations {
+    scroll-behavior: auto;
+    scroll-padding-inline: 24px;
+  }
+}
+
+/* Wide, short displays (including Android TV) retain the full-bleed hero
+   without the portrait minimum heights or oversized copy. */
+@media (min-width: 761px) and (max-height: 760px) {
+  #browse-page #featured-hero {
+    min-height: clamp(390px, 72svh, 520px);
+  }
+
+  #browse-page #featured-hero .featured-copy {
+    width: min(680px, 62%);
+    padding-top: max(78px, 12svh);
+    padding-bottom: 72px;
+  }
+
+  #browse-page #featured-hero .featured-title {
+    font-size: clamp(2.25rem, 4.6vw, 4.35rem);
+  }
+
+  #browse-page #featured-hero .featured-overview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  #browse-page.details-open #details-page .details-hero {
+    min-height: clamp(420px, 74svh, 540px);
+  }
+
+  #browse-page.details-open #details-page .details-copy {
+    padding-top: max(96px, 14svh);
+    padding-bottom: 54px;
+  }
+
+  #browse-page.details-open #details-page .details-title {
+    font-size: clamp(2.3rem, 4.6vw, 4.4rem);
   }
 }

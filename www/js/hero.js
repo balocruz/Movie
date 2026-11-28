@@ -37,6 +37,10 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
     let destroyed = false;
     let touchStart = null;
 
+    function syncPageHeroState() {
+        root.closest("#browse-page")?.classList.toggle("home-hero-visible", !root.hidden);
+    }
+
     function clearTimer() {
         if (timer) window.clearTimeout(timer);
         timer = 0;
@@ -123,6 +127,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         if (!movies.length) {
             root.hidden = true;
             root.classList.remove("is-loading");
+            syncPageHeroState();
             return;
         }
 
@@ -155,6 +160,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         });
 
         root.hidden = !isVisible;
+        syncPageHeroState();
         root.classList.remove("is-loading");
         root.classList.remove("has-error");
         status.hidden = true;
@@ -169,6 +175,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         clearTimer();
         if (movies.length) return;
         root.hidden = !isVisible;
+        syncPageHeroState();
         root.classList.remove("is-loading");
         root.classList.add("has-error");
         slidesRoot.replaceChildren();
@@ -191,6 +198,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         retryButton.hidden = true;
         copy.hidden = true;
         root.hidden = !isVisible;
+        syncPageHeroState();
     }
 
     function onVisibilityChange() {
@@ -255,6 +263,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         setVisible(visible) {
             isVisible = visible;
             root.hidden = !visible || (!movies.length && !root.classList.contains("is-loading") && !root.classList.contains("has-error"));
+            syncPageHeroState();
             if (!visible) clearTimer();
             else scheduleNext();
         },

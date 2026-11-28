@@ -1,6 +1,23 @@
 import { GEMINI_FUNCTION_URL, GEMINI_NATIVE_FUNCTION_URL } from "./config.js";
-import { imageUrl, mediaTitle } from "./api.js";
+import { apiGet, imageUrl, mediaTitle } from "./api.js";
 import { getMayaLibraryContext, isInMyList, toggleMyList } from "./storage.js";
+
+const MAYA_SPEECH_LANGUAGE = "en-US";
+
+const SIMPLE_DISCOVERY_GENRES = [
+    { pattern: /\b(?:science[ -]+fiction|sci[ -]?fi)\b/i, name: "science-fiction", movie: 878, tv: 10765 },
+    { pattern: /\baction\b/i, name: "action", movie: 28, tv: 10759 },
+    { pattern: /\badventure\b/i, name: "adventure", movie: 12, tv: 10759 },
+    { pattern: /\banimation|anime\b/i, name: "animation", movie: 16, tv: 16 },
+    { pattern: /\bcomedy|comedies\b/i, name: "comedy", movie: 35, tv: 35 },
+    { pattern: /\bcrime\b/i, name: "crime", movie: 80, tv: 80 },
+    { pattern: /\bdrama\b/i, name: "drama", movie: 18, tv: 18 },
+    { pattern: /\bfantasy\b/i, name: "fantasy", movie: 14, tv: 10765 },
+    { pattern: /\bhorror\b/i, name: "horror", movie: 27, tv: null },
+    { pattern: /\bmystery|mysteries\b/i, name: "mystery", movie: 9648, tv: 9648 },
+    { pattern: /\bromance|romantic\b/i, name: "romance", movie: 10749, tv: null },
+    { pattern: /\bthriller\b/i, name: "thriller", movie: 53, tv: null }
+];
 
 function getGeminiFunctionUrl() {
     const isNativeOrigin = window.location.protocol === "capacitor:"
@@ -117,8 +134,8 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
         if (!Array.isArray(recommendations) || recommendations.length === 0) return 0;
         const cards = recommendations.slice(0, 10).map((recommendation) => ({
             ...recommendation,
-            id: Number(recommendation?.id ?? recommendation?.tmdb_id),
-            media_type: recommendation?.media_type || recommendation?.mediaType
+            id: Number(recommendation?.id ?? recommendation?.tmdb_id ?? recommendation?.tmdbId),
+            media_type: normalizeMediaType(recommendation?.media_type || recommendation?.mediaType || recommendation?.type)
         })).filter((recommendation) => recommendation
             && Number.isInteger(recommendation.id) && recommendation.id > 0
             && ["movie", "tv"].includes(recommendation.media_type));
@@ -229,6 +246,64 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
             ? `\nVerified recommendation cards (catalog facts): ${JSON.stringify(cardContext)}`
             : "";
         return `${includeSpeaker ? `${speaker}: ` : ""}${text.slice(0, maxTextLength)}${cards}`;
+    }
+
+    function normalizeMediaType(value) {
+        const mediaType = String(value || "").toLowerCase();
+        if (mediaType === "movie" || mediaType === "film") return "movie";
+        if (["tv", "series", "show", "tv show", "tv_show", "television"].includes(mediaType)) return "tv";
+        return mediaType;
+    }
+
+    function getSimpleGenreFallbackRequest(text) {
+        const prompt = String(text || "").toLowerCase();
+        const asksForTitles = /\b(?:to watch|worth watching|to stream|to see|what should i watch|what to watch|recommend|suggest)\b/i.test(prompt);
+        const asksTv = /\b(?:tv|television|shows?|series)\b/i.test(prompt);
+        const asksMovies = /\b(?:movies?|films?)\b/i.test(prompt);
+        if (!asksForTitles || asksTv === asksMovies
+            || /\b(?:my list|watch history|viewing history|based on my|unwatched|similar to|like (?:this|that|these|those))\b/i.test(prompt)
+            || /\b(?:where (?:can|do) i watch|where to watch|available on|streaming availability)\b/i.test(prompt)
+            || /\b(?:after|before|since|between|released in|from|rating|rated|minimum|at least)\b|\b(?:18|19|20)\d{2}\b/i.test(prompt)) {
+            return null;
+        }
+
+        const genres = SIMPLE_DISCOVERY_GENRES.filter((genre) => genre.pattern.test(prompt));
+        if (genres.length !== 1) return null;
+        const mediaType = asksTv ? "tv" : "movie";
+        const genreId = genres[0][mediaType];
+        if (!genreId) return null;
+
+        const numberWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+        const countMatch = prompt.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?=[\s\S]{0,70}\b(?:movies?|films?|shows?|series|titles?)\b)/);
+        const requestedCount = countMatch
+            ? Number(countMatch[1]) || numberWords[countMatch[1]] || 5
+            : 5;
+        let genreName = genres[0].name;
+        if (mediaType === "tv" && genreId === 10765) genreName = "science-fiction and fantasy";
+        if (mediaType === "tv" && genreId === 10759) genreName = "action and adventure";
+        return { mediaType, genreId, genreName, count: Math.min(10, Math.max(1, requestedCount)) };
+    }
+
+    async function getSimpleGenreFallbackRecommendations(text) {
+        const request = getSimpleGenreFallbackRequest(text);
+        if (!request) return [];
+        const query = new URLSearchParams({
+            language: "en-US",
+            include_adult: "false",
+            sort_by: "popularity.desc",
+            "vote_count.gte": "25",
+            with_genres: String(request.genreId),
+            page: "1"
+        });
+        const data = await apiGet(`/discover/${request.mediaType}?${query}`);
+        return (data?.results || []).filter((item) => Number.isInteger(Number(item?.id)) && Number(item.id) > 0)
+            .slice(0, request.count)
+            .map((item) => ({
+                ...item,
+                id: Number(item.id),
+                media_type: request.mediaType,
+                reason: `TMDB lists this title in the ${request.genreName} genre.`
+            }));
     }
 
     function buildContextSummary(omittedMessages) {
@@ -460,8 +535,9 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
     function findMayaVoice(voices, preferredLanguage) {
         const feminineName = /(?:female(?:$|[^a-z])|woman(?:$|[^a-z])|aria|ava|samantha|jenny|zira|karen|moira|tessa|victoria|susan|serena|fiona|salli|joanna|kendra|kimberly|ivy|michelle|ana|sophia|claire|google us english)/i;
         const masculineName = /(?:male(?:$|[^a-z])|man(?:$|[^a-z])|david|daniel|alex|fred|james|thomas|guy|mark|richard|oliver|google uk english male)/i;
-        const locale = String(preferredLanguage || "en-US").toLowerCase();
+        const locale = String(preferredLanguage || MAYA_SPEECH_LANGUAGE).toLowerCase();
         const language = locale.split("-")[0];
+        const englishVoices = voices.filter((voice) => /^en(?:-|$)/i.test(String(voice.lang || "")));
         const isFeminine = (voice) => String(voice.gender || "").toLowerCase() === "female"
             || feminineName.test(voice.name || "")
             || /(?:^|[-_])f(?:[-_#]|$)/i.test(voice.name || "");
@@ -469,11 +545,13 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
             const voiceLanguage = String(voice.lang || "").toLowerCase();
             return (isFeminine(voice) ? 100 : 0)
                 + (voiceLanguage === locale ? 30 : voiceLanguage.startsWith(`${language}-`) ? 20 : 0)
+                + (voice.localService === false ? 5 : 0)
                 + (voice.default ? 1 : 0)
                 - (masculineName.test(voice.name || "") ? 150 : 0);
         };
-        return voices.filter((voice) => isFeminine(voice)).sort((left, right) => score(right) - score(left))[0]
-            || voices.filter((voice) => !masculineName.test(voice.name || ""))
+        if (!englishVoices.length) return null;
+        return englishVoices.filter((voice) => isFeminine(voice)).sort((left, right) => score(right) - score(left))[0]
+            || englishVoices.filter((voice) => !masculineName.test(voice.name || ""))
                 .sort((left, right) => score(right) - score(left))[0]
             || null;
     }
@@ -485,14 +563,14 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
         };
         const available = readVoices();
         if (available.length || typeof synthesis.addEventListener !== "function") {
-            return Promise.resolve(findMayaVoice(available, navigator.language));
+            return Promise.resolve(findMayaVoice(available, MAYA_SPEECH_LANGUAGE));
         }
         return new Promise((resolve) => {
             let timeoutId;
             const finish = () => {
                 synthesis.removeEventListener?.("voiceschanged", finish);
                 clearTimeout(timeoutId);
-                resolve(findMayaVoice(readVoices(), navigator.language));
+                resolve(findMayaVoice(readVoices(), MAYA_SPEECH_LANGUAGE));
             };
             synthesis.addEventListener("voiceschanged", finish, { once: true });
             timeoutId = setTimeout(finish, 500);
@@ -583,13 +661,22 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
                         const supported = await nativeTts.call("getSupportedVoices");
                         if (speechGeneration !== currentGeneration) return;
                         const voices = Array.isArray(supported?.voices) ? supported.voices : [];
-                        const voiceIndex = findNativeMayaVoiceIndex(voices, navigator.language || "en-US");
+                        const languageResult = await nativeTts.call("getSupportedLanguages").catch(() => ({ languages: [] }));
+                        if (speechGeneration !== currentGeneration) return;
+                        const supportedLanguages = Array.isArray(languageResult?.languages) ? languageResult.languages : [];
+                        const englishLanguage = chooseEnglishSpeechLanguage(supportedLanguages, voices);
+                        if (!englishLanguage) {
+                            const error = new Error("No English text-to-speech voice is installed.");
+                            error.code = "MAYA_ENGLISH_VOICE_UNAVAILABLE";
+                            throw error;
+                        }
+                        const voiceIndex = findNativeMayaVoiceIndex(voices, englishLanguage);
                         const voice = voiceIndex >= 0 ? voices[voiceIndex] : null;
                         const options = {
                             text: plainText,
-                            lang: voice?.lang || navigator.language || "en-US",
-                            rate: 1.03,
-                            pitch: 1.12,
+                            lang: voice?.lang || englishLanguage,
+                            rate: 0.92,
+                            pitch: 1.04,
                             volume: 1
                         };
                         if (voiceIndex >= 0) options.voice = voiceIndex;
@@ -605,9 +692,13 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
                     activeSpeechMode = "browser";
                     await speakWithBrowser(plainText, currentGeneration);
                 }
-            } catch {
+            } catch (error) {
                 failed = true;
-                setVoiceStatus("Speech playback couldn't start. You can still read the response.", "error");
+                if (error?.code === "MAYA_ENGLISH_VOICE_UNAVAILABLE") {
+                    setVoiceStatus("An English voice isn't installed on this device. Download an English voice in Android Text-to-speech settings, then try again.", "error");
+                } else {
+                    setVoiceStatus("Speech playback couldn't start. You can still read the response.", "error");
+                }
             } finally {
                 if (speechGeneration === currentGeneration) {
                     activeSpeechButton = null;
@@ -631,29 +722,49 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
             const name = `${voice?.name || ""} ${voice?.voiceURI || ""}`;
             return (feminine.test(name) ? 100 : 0)
                 + (voiceLanguage === locale ? 30 : voiceLanguage.startsWith(`${language}-`) ? 20 : 0)
+                + (voice?.localService === false ? 5 : 0)
                 + (voice?.default ? 1 : 0)
                 - (masculine.test(name) ? 150 : 0);
         };
         const preferred = voices.map((voice, index) => ({ voice, index }))
-            .filter(({ voice }) => feminine.test(`${voice?.name || ""} ${voice?.voiceURI || ""}`))
+            .filter(({ voice }) => /^en(?:-|$)/i.test(String(voice?.lang || ""))
+                && feminine.test(`${voice?.name || ""} ${voice?.voiceURI || ""}`))
             .sort((left, right) => score(right.voice) - score(left.voice))[0];
         if (preferred) return preferred.index;
         return voices.map((voice, index) => ({ voice, index }))
-            .filter(({ voice }) => !masculine.test(`${voice?.name || ""} ${voice?.voiceURI || ""}`))
-            .sort((left, right) => score(right.voice) - score(left.voice))[0]?.index ?? 0;
+            .filter(({ voice }) => /^en(?:-|$)/i.test(String(voice?.lang || ""))
+                && !masculine.test(`${voice?.name || ""} ${voice?.voiceURI || ""}`))
+            .sort((left, right) => score(right.voice) - score(left.voice))[0]?.index ?? -1;
+    }
+
+    function chooseEnglishSpeechLanguage(languages, voices) {
+        const available = [
+            ...languages,
+            ...(Array.isArray(voices) ? voices.map((voice) => voice?.lang).filter(Boolean) : [])
+        ].map((language) => String(language).trim().replace(/_/g, "-")).filter((language) => /^en(?:-|$)/i.test(language));
+        return available.find((language) => language.toLowerCase() === "en-us")
+            || available.find((language) => language.toLowerCase() === "en-gb")
+            || available[0]
+            || "";
     }
 
     async function speakWithBrowser(text, generation) {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = navigator.language || "en-US";
-        utterance.pitch = 1.08;
-        utterance.rate = 1.02;
+        utterance.lang = MAYA_SPEECH_LANGUAGE;
+        utterance.pitch = 1.04;
+        utterance.rate = 0.92;
         utterance.volume = 1;
         const mayaVoice = await getMayaVoiceForSpeech();
         if (generation !== speechGeneration) return;
+        const availableVoices = window.speechSynthesis.getVoices?.() || [];
+        if (!mayaVoice && availableVoices.length) {
+            const error = new Error("No English text-to-speech voice is installed.");
+            error.code = "MAYA_ENGLISH_VOICE_UNAVAILABLE";
+            throw error;
+        }
         if (mayaVoice) {
             utterance.voice = mayaVoice;
-            utterance.lang = mayaVoice.lang;
+            utterance.lang = mayaVoice.lang || MAYA_SPEECH_LANGUAGE;
         }
         setVoiceStatus("Maya is speaking. Tap the speaker to stop.", "speaking");
         await new Promise((resolve, reject) => {
@@ -763,10 +874,31 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
                 throw new Error("The assistant returned an empty response. Please try again.");
             }
 
+            let reply = result.reply;
+            let recommendations = Array.isArray(result.recommendations) ? result.recommendations : [];
+            const hasRenderableRecommendations = recommendations.some((item) =>
+                Number.isInteger(Number(item?.id ?? item?.tmdb_id ?? item?.tmdbId))
+                && Number(item?.id ?? item?.tmdb_id ?? item?.tmdbId) > 0
+                && ["movie", "tv"].includes(normalizeMediaType(item?.media_type || item?.mediaType || item?.type))
+            );
+            if (!hasRenderableRecommendations) {
+                recommendations = [];
+                try {
+                    const fallbackRecommendations = await getSimpleGenreFallbackRecommendations(message);
+                    if (fallbackRecommendations.length) {
+                        const fallbackRequest = getSimpleGenreFallbackRequest(message);
+                        recommendations = fallbackRecommendations;
+                        reply = `I couldn't load Maya's curated picks just now, so I found popular ${fallbackRequest.genreName} ${fallbackRequest.mediaType === "tv" ? "series" : "films"} listed in TMDB. You can open any card for details.`;
+                    }
+                } catch (fallbackError) {
+                    console.warn("Maya's verified catalogue fallback was unavailable:", fallbackError.message);
+                }
+            }
+
             pending.remove();
-            history.push({ role: "assistant", text: result.reply, recommendations: result.recommendations });
+            history.push({ role: "assistant", text: reply, recommendations });
             if (history.length > MAX_HISTORY_MESSAGES) history.splice(0, history.length - MAX_HISTORY_MESSAGES);
-            appendMessage(result.reply, "assistant", result.recommendations);
+            appendMessage(reply, "assistant", recommendations);
         } catch (error) {
             pending.remove();
             history.pop();
