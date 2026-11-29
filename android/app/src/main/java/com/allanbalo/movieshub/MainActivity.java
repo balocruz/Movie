@@ -71,6 +71,10 @@ public class MainActivity extends BridgeActivity {
 
         super.onCreate(savedInstanceState);
 
+        // The WebView screen has its own branding; never show Android's title bar.
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().hide();
+        }
 
         configureEdgeToEdgeWindow();
 

@@ -28,6 +28,7 @@ const navButtons = document.querySelectorAll(".nav-btn");
 const genreButtons = document.querySelectorAll(".genre-btn");
 const searchInput = document.getElementById("search");
 const searchButton = document.getElementById("btn");
+const loadingScreen = document.getElementById("app-loading");
 let currentView = "home";
 let isHomeFeed = true;
 let isSearchMode = false;
@@ -50,6 +51,12 @@ const chat = createChat({
     },
     onPlay: (item, type) => player.play(item, type)
 });
+
+function dismissLoading() {
+    if (!loadingScreen) return;
+    loadingScreen.classList.add("is-dismissed");
+    window.setTimeout(() => loadingScreen.remove(), 350);
+}
 
 function setNavigation(view) {
     currentView = view;
@@ -125,6 +132,7 @@ catalog = createCatalog({
     minimizePlayer: player.minimize,
     onFeatured: (items) => hero.setMovies(items),
     onFeaturedError: () => hero.showError(),
+    onHomeReady: dismissLoading,
     onHomeStart: () => {
         isHomeFeed = true;
         hero.startLoading();
@@ -404,5 +412,6 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !detailsPage.hidden && !player.isPlaying()) details.close();
 });
 
+window.setTimeout(dismissLoading, 10000);
 catalog.loadHome();
 window.setTimeout(() => void checkForAppUpdate(), 1400);
