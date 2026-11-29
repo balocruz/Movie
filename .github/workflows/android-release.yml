@@ -41,18 +41,31 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Apply speech plugin compatibility fix for AGP 9
+      - name: Patch Capacitor plugin ProGuard files for AGP 9
         run: |
           node <<'NODE'
           const fs = require('node:fs');
-          const path = 'node_modules/@capacitor-community/speech-recognition/android/build.gradle';
-          const source = fs.readFileSync(path, 'utf8');
           const legacy = "proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'";
           const supported = "proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'";
-          if (source.includes(legacy)) {
-            fs.writeFileSync(path, source.replace(legacy, supported));
-          } else if (!source.includes(supported)) {
-            throw new Error('Unexpected speech-recognition ProGuard configuration; review the plugin before building.');
+
+          // AGP 9 rejects proguard-android.txt. Older Capacitor plugin builds
+          // still reference it, so normalize those plugin scripts before Gradle
+          // configures any Android subprojects.
+          const pluginBuildFiles = [
+            'node_modules/@capacitor-community/speech-recognition/android/build.gradle',
+            'node_modules/@capacitor/local-notifications/android/build.gradle',
+          ];
+
+          for (const path of pluginBuildFiles) {
+            if (!fs.existsSync(path)) {
+              throw new Error(`Expected Capacitor plugin build file is missing: ${path}`);
+            }
+            const source = fs.readFileSync(path, 'utf8');
+            if (source.includes(legacy)) {
+              fs.writeFileSync(path, source.replaceAll(legacy, supported));
+            } else if (!source.includes(supported)) {
+              throw new Error(`Unexpected ProGuard configuration in ${path}; review it before building.`);
+            }
           }
           NODE
 
