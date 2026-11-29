@@ -87,7 +87,10 @@ public class MainActivity extends BridgeActivity {
         if (webView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(webView, (view, insets) -> {
                 applySafeAreaCss(webView, insets);
-                return insets;
+                // The WebView content draws edge-to-edge. Keep the measured
+                // insets for CSS controls, but don't let the WebView apply the
+                // status-bar inset as extra top layout space a second time.
+                return WindowInsetsCompat.CONSUMED;
             });
             ViewCompat.requestApplyInsets(webView);
 

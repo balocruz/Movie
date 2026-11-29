@@ -18,8 +18,6 @@ const MAX_LIBRARY_ITEMS = 8;
 const MAX_LIBRARY_CONTEXT_BYTES = 5000;
 const DEFAULT_DETAIL_OUTPUT_TOKENS = 2200;
 const MAX_DETAIL_OUTPUT_TOKENS = 3000;
-const MAX_GEMINI_503_RETRIES = 2;
-const MAX_GEMINI_RETRY_DELAY_MS = 2500;
 const CLIENT_RATE_WINDOW_MS = 60_000;
 const MAX_CLIENT_REQUESTS_PER_WINDOW = 20;
 const clientRateWindows = new Map();
@@ -28,7 +26,7 @@ const MAYA_INSTRUCTIONS = `You are Maya, your personal Movie and TV Assistant fr
 
 const RESEARCH_FUNCTION = {
     name: "research_tmdb",
-    description: "Research verified MoviesHub TMDB data. For recommendations, translate the user's actual premise, mood, genre and constraints into focused discover keywords and precise filters; use similar only when a comparison title is named. Do not substitute broadly popular titles for a close match. For movie/TV analysis, search and request details/credits; include a year when the user identifies a release. Ask for clarification if exact same-title releases remain ambiguous. For TV season/episode questions, use the season or episode task with an exact show title and season/episode numbers. For franchise continuity questions, request title details with collection context. TMDB overviews are summaries, not full scripts. Return only information needed for the user's question.",
+    description: "Research verified MoviesHub TMDB data. Interpret the user's intent from the whole message and conversation, not just fixed trigger words. A request for something to watch may be implicit in a mood, premise, genre, taste, or viewing situation even without the word recommend and without a named title. For these, translate the user's actual premise, mood, genre and constraints into focused discover keywords and precise filters; use similar when they identify a comparison title. Do not substitute broadly popular titles for a close match. For movie/TV analysis, search and request details/credits; include a year when the user identifies a release. Ask for clarification if exact same-title releases remain ambiguous. For TV season/episode questions, use the season or episode task with an exact show title and season/episode numbers. For franchise continuity questions, request title details with collection context. TMDB overviews are summaries, not full scripts. Return only information needed for the user's question.",
     parameters: {
         type: "OBJECT",
         properties: {
@@ -162,40 +160,6 @@ function createServiceError(statusCode, message) {
     const error = new Error(message);
     error.statusCode = statusCode;
     return error;
-}
-
-function getGeminiRetryDelayMs(response, errorBody, attempt) {
-    const retryInfo = errorBody?.error?.details?.find((detail) =>
-        String(detail?.["@type"] || "").endsWith("google.rpc.RetryInfo")
-    )?.retryDelay;
-    const advertisedDelay = response.headers?.get?.("retry-after")
-        || retryInfo
-        || errorBody?.error?.retry_after;
-
-    if (advertisedDelay !== undefined && advertisedDelay !== null && advertisedDelay !== "") {
-        let delayMs;
-        if (typeof advertisedDelay === "number" || /^\d+(?:\.\d+)?$/.test(String(advertisedDelay))) {
-            delayMs = Number(advertisedDelay) * 1000;
-        } else if (/^\d+(?:\.\d+)?s$/i.test(String(advertisedDelay))) {
-            delayMs = Number.parseFloat(advertisedDelay) * 1000;
-        } else {
-            const retryAt = Date.parse(String(advertisedDelay));
-            delayMs = Number.isFinite(retryAt) ? Math.max(0, retryAt - Date.now()) : NaN;
-        }
-        // If the provider asks us to wait longer than a serverless request should,
-        // stop and let the user retry later instead of retrying too early.
-        return Number.isFinite(delayMs) && delayMs <= MAX_GEMINI_RETRY_DELAY_MS
-            ? Math.max(0, Math.ceil(delayMs))
-            : null;
-    }
-
-    const backoffMs = 500 * (2 ** attempt);
-    const jitterMs = Math.floor(Math.random() * 250);
-    return Math.min(MAX_GEMINI_RETRY_DELAY_MS, backoffMs + jitterMs);
-}
-
-function wait(milliseconds) {
-    return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 function consumeClientRequest(event, now = Date.now()) {
@@ -354,7 +318,7 @@ async function callGemini({ apiKey, contents, summary, useResearchTool = false, 
         return true;
     };
 
-    for (let attempt = 0; attempt <= MAX_GEMINI_503_RETRIES; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
         let response;
         try {
             response = await fetch(`${GEMINI_API_ROOT}/${model}:generateContent`, {
@@ -392,24 +356,8 @@ async function callGemini({ apiKey, contents, summary, useResearchTool = false, 
         console.error(`Gemini request failed with status ${response.status}.`, providerMessage);
 
         if (response.status === 503) {
-            if (attempt >= MAX_GEMINI_503_RETRIES) {
-                if (switchToFallback()) {
-                    attempt = -1;
-                    continue;
-                }
-                throw createServiceError(503, "Maya couldn't connect to the AI service right now. Please try again shortly.");
-            }
-            const delayMs = getGeminiRetryDelayMs(response, errorBody, attempt);
-            if (delayMs === null) {
-                if (switchToFallback()) {
-                    attempt = -1;
-                    continue;
-                }
-                throw createServiceError(503, "Maya couldn't connect to the AI service right now. Please try again shortly.");
-            }
-            console.warn(`Gemini is overloaded; retrying attempt ${attempt + 2} of ${MAX_GEMINI_503_RETRIES + 1} after ${delayMs} ms.`);
-            await wait(delayMs);
-            continue;
+            if (switchToFallback()) continue;
+            throw createServiceError(503, "Maya couldn't connect to the AI service right now. Please try again shortly.");
         }
 
         if (response.status === 401 || response.status === 403) {
@@ -1752,9 +1700,10 @@ async function buildMayaResponse({ apiKey, tmdbToken, contents, summary, library
     preferences.libraryContext = requestLibraryContext;
     preferences.excludeWatched = preferences.excludeWatched && Boolean(requestLibraryContext?.excludeWatched);
     const answerSettings = getAnswerSettings(latestPrompt);
-    if (preferences.wantsRecommendations) {
-        answerSettings.instruction += ` The user requested ${preferences.requestedCount} recommendations. Prioritize semantic fit to the complete request—premise, tone, themes and constraints—over popularity or a loose keyword match. For "similar to" requests, treat TMDB similarity results as a relevance signal and compare their overviews before choosing. Return ${preferences.requestedCount} distinct cards when that many strong candidates are supplied; do not stop early if qualified candidates remain. If fewer candidates genuinely fit, return only those and say briefly that the verified set was smaller. Each card reason must connect a concrete detail in its TMDB title, overview or genres to the request; do not invent plot details. Any title named in the reply as a recommendation must also appear in the returned cards.`;
-    }
+    const addRecommendationAnswerGuidance = () => {
+        answerSettings.instruction += ` The user is looking for titles to watch. Infer the useful preferences from the full request and conversation, including mood, premise, tone and constraints; do not require a named comparison title or fixed recommendation phrase. Prioritize semantic fit over popularity or loose keyword matches. For "similar to" requests, treat TMDB similarity results as a relevance signal and compare their overviews before choosing. Return up to ${preferences.requestedCount} distinct cards from the verified candidates, using fewer if that is all that genuinely fits. Each card reason must connect a concrete detail in its TMDB title, overview or genres to the request; do not invent plot details. Any title named as a recommendation must also appear in the returned cards.`;
+    };
+    if (preferences.wantsRecommendations) addRecommendationAnswerGuidance();
     const requestContents = addLibraryContextToContents(contents, requestLibraryContext);
     const researchResponse = await callGemini({ apiKey, contents: requestContents, summary, useResearchTool: true });
     const parts = getCandidateParts(researchResponse);
@@ -1768,6 +1717,23 @@ async function buildMayaResponse({ apiKey, tmdbToken, contents, summary, library
         functionCalls.flatMap((call) => Array.isArray(call.args?.tasks) ? call.args.tasks : []),
         latestPrompt
     );
+    // Treat Maya's own tool plan as the intent decision. This lets natural
+    // prompts such as "I'm in the mood for a tense show with a big mystery"
+    // produce cards even when no title or recommendation keyword was given.
+    const plannedDiscovery = allTasks.some((task) =>
+        ["discover", "similar", "library_similar"].includes(task.kind)
+    );
+    if (plannedDiscovery && !preferences.wantsRecommendations) {
+        preferences.wantsRecommendations = true;
+        const plannedMediaType = allTasks.find((task) =>
+            ["discover", "similar", "library_similar"].includes(task.kind)
+            && ["movie", "tv", "all"].includes(task.media_type)
+        )?.media_type;
+        if (!preferences.mediaType && plannedMediaType) {
+            preferences.mediaType = plannedMediaType === "all" ? "all" : plannedMediaType;
+        }
+        addRecommendationAnswerGuidance();
+    }
     let research = { tasks: [], catalog: [] };
     let tmdbResearchError = null;
     if (tmdbToken) {

@@ -1307,6 +1307,7 @@ main {
   font-size: 0.84rem;
   line-height: 1.3;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 .chat-movie-meta {
@@ -1341,15 +1342,18 @@ main {
   font-size: 0.72rem;
   line-height: 1.4;
   -webkit-box-orient: vertical;
+  line-clamp: 3;
   -webkit-line-clamp: 3;
 }
 .chat-movie-details .chat-movie-overview {
   color: #c2c2c2;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 .chat-movie-details .chat-movie-reason {
   margin-top: 5px;
   color: #f0a4a8;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 .chat-movie-actions {
@@ -2712,6 +2716,7 @@ main {
   white-space: normal;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 .category-row .card-metadata,
@@ -3264,6 +3269,7 @@ main {
     margin-top: 6px;
     font-size: 0.78rem;
     line-height: 1.45;
+    line-clamp: 3;
     -webkit-line-clamp: 3;
   }
 
@@ -3485,6 +3491,7 @@ main {
   font-size: clamp(0.88rem, 1.15vw, 1rem);
   line-height: 1.62;
   -webkit-box-orient: vertical;
+  line-clamp: 3;
   -webkit-line-clamp: 3;
 }
 .featured-actions {
@@ -3976,6 +3983,7 @@ main {
   font-size: 0.82rem;
   line-height: 1.55;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 #details-page .episode-play-button {
@@ -4049,6 +4057,7 @@ main {
     font-size: 0.9rem;
     line-height: 1.55;
     -webkit-box-orient: vertical;
+    line-clamp: 4;
     -webkit-line-clamp: 4;
   }
   #details-page .details-actions button {
@@ -4078,6 +4087,7 @@ main {
   }
   #details-page .details-episode-overview {
     font-size: 0.75rem;
+    line-clamp: 2;
     -webkit-line-clamp: 2;
   }
   #details-page .episode-play-button {
@@ -5368,25 +5378,11 @@ main#browse-page {
 
 #categories-container .ranked-movie-card .card-info { margin-left: 19px; }
 
-.featured-hero {
-  width: 100%;
-  min-height: clamp(390px, 48vw, 610px);
-  margin: 0 0 clamp(22px, 3vw, 36px);
-  border-radius: clamp(12px, 1.4vw, 18px);
-  background: #171113;
-}
-
 .featured-slides,
 .featured-slide,
 .featured-slide img {
   width: 100%;
   height: 100%;
-}
-
-.featured-slide img {
-  display: block;
-  object-fit: cover;
-  object-position: center 34%;
 }
 
 .featured-slides::after {
@@ -5395,35 +5391,14 @@ main#browse-page {
     linear-gradient(0deg, #101010 0%, rgba(8, 9, 10, 0.74) 17%, rgba(8, 9, 10, 0.1) 60%, rgba(8, 9, 10, 0.2) 100%);
 }
 
-.featured-copy { max-width: min(700px, 70%); }
 .featured-title { overflow-wrap: anywhere; }
 .featured-overview { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
-.featured-slide { transition: opacity 700ms cubic-bezier(0.2, 0.65, 0.3, 1); }
-
-#details-page {
-  width: 100%;
-  max-width: none;
-}
-
-#details-page .details-hero {
-  width: 100%;
-  min-height: clamp(470px, 66vh, 760px);
-  background-size: cover;
-}
-
-#details-page .details-backdrop {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 28%;
-}
 
 #details-page .details-title { overflow-wrap: anywhere; }
 #details-page .details-person-row { gap: 15px; }
 #details-page .details-person { flex: 0 0 112px; }
 #details-page .details-person-portrait { overflow: hidden; border-radius: 14px; }
-#details-page .details-person-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#details-page .details-person-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; line-clamp: 2; -webkit-line-clamp: 2; }
 
 .player-header { min-width: 0; gap: clamp(7px, 1.4vw, 14px); }
 .player-heading { flex: 1 1 auto; min-width: 0; overflow: hidden; }
@@ -5434,6 +5409,7 @@ main#browse-page {
   white-space: normal;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 .player-subtitle {
@@ -5442,6 +5418,7 @@ main#browse-page {
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 .player-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
@@ -5869,13 +5846,6 @@ main#browse-page {
   overflow: visible;
 }
 
-#browse-page.search-mode.details-open {
-  display: block;
-  height: auto;
-  min-height: 100dvh;
-  overflow: visible;
-}
-
 #browse-page.search-mode .app-header {
   width: 100%;
   flex: 0 0 auto;
@@ -5887,6 +5857,11 @@ main#browse-page {
   width: 100%;
   min-height: 100dvh;
   overflow: visible;
+}
+
+/* Explicitly preserve the hidden state when the Search route opens details. */
+#browse-page > #browse-content[hidden] {
+  display: none !important;
 }
 
 #browse-page.search-mode > #browse-content > [hidden],
@@ -6200,6 +6175,7 @@ main#browse-page {
   }
 
   #browse-page.chat-mode .chat-movie-details p {
+    line-clamp: 2;
     -webkit-line-clamp: 2;
   }
 
@@ -6272,6 +6248,7 @@ main#browse-page {
     font-size: clamp(2rem, 4.6vw, 3.8rem);
     line-height: 1;
     -webkit-box-orient: vertical;
+    line-clamp: 2;
     -webkit-line-clamp: 2;
   }
 
@@ -6288,6 +6265,7 @@ main#browse-page {
     font-size: clamp(0.82rem, 1.25vw, 0.98rem);
     line-height: 1.45;
     -webkit-box-orient: vertical;
+    line-clamp: 2;
     -webkit-line-clamp: 2;
   }
 
@@ -6505,6 +6483,7 @@ main#browse-page {
 
 #browse-page #featured-hero .featured-overview {
   max-width: 44ch;
+  line-clamp: 3;
   -webkit-line-clamp: 3;
 }
 
@@ -6721,6 +6700,7 @@ main#browse-page {
   #browse-page #featured-hero .featured-overview {
     display: -webkit-box;
     -webkit-box-orient: vertical;
+    line-clamp: 2;
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
@@ -6736,5 +6716,59 @@ main#browse-page {
 
   #browse-page.details-open #details-page .details-title {
     font-size: clamp(2.3rem, 4.6vw, 4.4rem);
+  }
+}
+
+/* Keep the desktop rail clear of page content. The logo anchors the app
+   frame, while details sections start beyond the fixed navigation rail. */
+@media (min-width: 761px) {
+  .primary-nav {
+    top: max(78px, env(safe-area-inset-top), var(--native-safe-area-top));
+    bottom: max(20px, env(safe-area-inset-bottom), var(--native-safe-area-bottom));
+    left: 8px;
+    width: 58px;
+    padding-inline: 6px;
+    border-color: rgba(255, 255, 255, 0.08);
+    border-radius: 15px;
+    background: linear-gradient(180deg, #171a1c 0%, #101214 100%);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
+  }
+
+  #browse-page.nav-expanded .primary-nav,
+  .primary-nav:hover {
+    width: 224px;
+  }
+
+  #browse-page.home-hero-visible .app-header .logo,
+  #browse-page.details-open .app-header .logo {
+    position: fixed;
+    z-index: 10001;
+    top: max(14px, env(safe-area-inset-top), var(--native-safe-area-top));
+    left: max(14px, env(safe-area-inset-left), var(--native-safe-area-left));
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    margin: 0;
+  }
+
+  #browse-page.details-open #details-page .back-button {
+    position: absolute;
+    z-index: 8;
+    top: max(18px, env(safe-area-inset-top), var(--native-safe-area-top));
+    left: calc(82px + var(--hero-inline-gutter));
+    margin: 0;
+    border-color: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    color: #fff;
+    background: rgba(12, 14, 16, 0.82);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  #details-page .details-content {
+    width: min(1240px, calc(100% - 132px));
+    margin-left: clamp(108px, 9vw, 150px);
+    margin-right: 24px;
+    padding-right: 0;
+    padding-left: 0;
   }
 }

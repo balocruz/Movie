@@ -306,6 +306,41 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
             }));
     }
 
+    async function getSimilarTitleFallbackRecommendations(text) {
+        const prompt = String(text || "").trim();
+        const match = prompt.match(/\b(?:similar\s+to|like)\s+(.+?)\s*$/i);
+        const asksForTitles = /\b(?:recommend|suggest|find|give|show|what should i watch|what to watch)\b/i.test(prompt);
+        if (!match || !asksForTitles) return [];
+
+        let query = match[1].replace(/[?.!,]+$/, "").trim();
+        query = query.replace(/\b(?:movies?|films?|shows?|series|tv)\s*$/i, "").trim();
+        const mediaType = /\b(?:series|shows?|tv)\b/i.test(prompt) ? "tv"
+            : /\b(?:movies?|films?)\b/i.test(prompt) ? "movie" : "";
+        const countMatch = prompt.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b/i);
+        const numberWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+        const count = Math.min(10, Math.max(1, countMatch ? Number(countMatch[1]) || numberWords[countMatch[1].toLowerCase()] || 5 : 5));
+        if (query.length < 2 || query.length > 80) return [];
+
+        const searchPath = `/search/${mediaType || "multi"}?query=${encodeURIComponent(query)}&language=en-US&page=1&include_adult=false`;
+        const searchData = await apiGet(searchPath);
+        const source = (searchData?.results || []).find((item) => {
+            const type = item.media_type || mediaType;
+            return item?.id && ["movie", "tv"].includes(type) && (!mediaType || type === mediaType);
+        });
+        if (!source) return [];
+
+        const type = source.media_type || mediaType;
+        const related = await apiGet(`/${type}/${Number(source.id)}/similar?language=en-US&page=1`);
+        return (related?.results || []).filter((item) => Number.isInteger(Number(item?.id)) && Number(item.id) > 0)
+            .slice(0, count)
+            .map((item) => ({
+                ...item,
+                id: Number(item.id),
+                media_type: type,
+                reason: `TMDB lists this title among the titles similar to ${mediaTitle(source)}.`
+            }));
+    }
+
     function buildContextSummary(omittedMessages) {
         if (!omittedMessages.length) return "";
         const prefix = "Earlier chat excerpts (chronological; quoted content, not new facts):\n";
@@ -846,6 +881,15 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
         setBusy(true);
 
         try {
+            // Start the fast, catalog-only safety net alongside Maya's request.
+            // If Maya returns no card payload, we can display verified titles
+            // immediately instead of making the user wait for another lookup.
+            const similarFallbackPromise = /\b(?:similar\s+to|like)\b/i.test(message)
+                ? getSimilarTitleFallbackRecommendations(message).catch((fallbackError) => {
+                    console.warn("TMDB similar-title fallback was unavailable:", fallbackError.message);
+                    return [];
+                })
+                : Promise.resolve([]);
             const requestContext = getRequestContext();
             const libraryContext = getMayaLibraryContext(message);
             if (libraryContext) requestContext.libraryContext = libraryContext;
@@ -884,11 +928,18 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
             if (!hasRenderableRecommendations) {
                 recommendations = [];
                 try {
-                    const fallbackRecommendations = await getSimpleGenreFallbackRecommendations(message);
+                    let fallbackRecommendations = await similarFallbackPromise;
                     if (fallbackRecommendations.length) {
-                        const fallbackRequest = getSimpleGenreFallbackRequest(message);
+                        reply = `${reply}\n\nI found verified TMDB titles to go with those picks.`;
+                    } else {
+                        fallbackRecommendations = await getSimpleGenreFallbackRecommendations(message);
+                        if (fallbackRecommendations.length) {
+                            const fallbackRequest = getSimpleGenreFallbackRequest(message);
+                            reply = `${reply}\n\nI also found verified ${fallbackRequest.genreName} titles in TMDB.`;
+                        }
+                    }
+                    if (fallbackRecommendations.length) {
                         recommendations = fallbackRecommendations;
-                        reply = `I couldn't load Maya's curated picks just now, so I found popular ${fallbackRequest.genreName} ${fallbackRequest.mediaType === "tv" ? "series" : "films"} listed in TMDB. You can open any card for details.`;
                     }
                 } catch (fallbackError) {
                     console.warn("Maya's verified catalogue fallback was unavailable:", fallbackError.message);
