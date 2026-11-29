@@ -28,7 +28,6 @@ const navButtons = document.querySelectorAll(".nav-btn");
 const genreButtons = document.querySelectorAll(".genre-btn");
 const searchInput = document.getElementById("search");
 const searchButton = document.getElementById("btn");
-const loadingScreen = document.getElementById("app-loading");
 let currentView = "home";
 let isHomeFeed = true;
 let isSearchMode = false;
@@ -51,12 +50,6 @@ const chat = createChat({
     },
     onPlay: (item, type) => player.play(item, type)
 });
-
-function dismissLoading() {
-    if (!loadingScreen) return;
-    loadingScreen.classList.add("is-dismissed");
-    window.setTimeout(() => loadingScreen.remove(), 350);
-}
 
 function setNavigation(view) {
     currentView = view;
@@ -132,7 +125,6 @@ catalog = createCatalog({
     minimizePlayer: player.minimize,
     onFeatured: (items) => hero.setMovies(items),
     onFeaturedError: () => hero.showError(),
-    onHomeReady: dismissLoading,
     onHomeStart: () => {
         isHomeFeed = true;
         hero.startLoading();
@@ -364,10 +356,53 @@ window.addEventListener("movieshub:open-notification-title", (event) => {
 });
 void notifications.initialize();
 
+async function handleAndroidBack() {
+    const playerContainer = document.getElementById("player-container");
+
+    if (player.isPlaying() && playerContainer?.classList.contains("player-open")) {
+        player.close();
+        return;
+    }
+    if (!detailsPage.hidden) {
+        details.close();
+        return;
+    }
+    if (!genreOptions.hidden) {
+        setGenrePickerOpen(false);
+        return;
+    }
+    if (!genrePage.hidden) {
+        genrePageBack.click();
+        return;
+    }
+    if (isSearchMode || currentView === "search") {
+        searchController?.close();
+        return;
+    }
+    if (currentView !== "home" || !isHomeFeed) {
+        showView("home");
+        return;
+    }
+
+    try {
+        await window.Capacitor?.Plugins?.App?.exitApp?.();
+    } catch (error) {
+        console.warn("MoviesHub couldn't close from the Android Back button:", error);
+    }
+}
+
+const nativeApp = window.Capacitor?.Plugins?.App;
+if (nativeApp?.addListener) {
+    nativeApp.addListener("backButton", () => {
+        void handleAndroidBack();
+    }).catch((error) => {
+        console.warn("MoviesHub couldn't register Android Back navigation:", error);
+    });
+}
+
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !detailsPage.hidden && !player.isPlaying()) details.close();
 });
 
-window.setTimeout(dismissLoading, 10000);
 catalog.loadHome();
 window.setTimeout(() => void checkForAppUpdate(), 1400);

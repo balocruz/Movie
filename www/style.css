@@ -833,69 +833,6 @@ main {
   border: 0;
 }
 
-.app-loading {
-  position: fixed;
-  inset: 0;
-  z-index: 20000;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 12px;
-  background: #101010;
-  opacity: 1;
-  transition:
-    opacity 260ms ease,
-    visibility 260ms ease;
-}
-.app-loading.is-dismissed {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-.app-loading-logo {
-  width: 92px;
-  height: 92px;
-  border-radius: 20px;
-  box-shadow: 0 12px 40px rgba(229, 9, 20, 0.18);
-}
-.app-loading-title {
-  color: #fff;
-  font-size: 1.65rem;
-  font-weight: 850;
-}
-.app-loading-title span {
-  color: var(--accent-color);
-}
-.app-loading-caption {
-  color: var(--text-muted);
-  font-size: 0.88rem;
-}
-.app-loading-indicator {
-  width: 30px;
-  height: 3px;
-  margin-top: 6px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: #351719;
-}
-.app-loading-indicator::after {
-  display: block;
-  width: 55%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent-color);
-  animation: loading-progress 1s ease-in-out infinite alternate;
-  content: "";
-}
-@keyframes loading-progress {
-  from {
-    transform: translateX(-8px);
-  }
-  to {
-    transform: translateX(22px);
-  }
-}
-
 .genre-bar {
   gap: 10px;
   padding: 0 0 13px;
@@ -1912,11 +1849,6 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .state-message.is-loading::before {
     animation: none;
-  }
-  .app-loading,
-  .app-loading-indicator::after {
-    animation: none;
-    transition-duration: 0.01ms;
   }
   .chat-thinking-dots i {
     animation: none;
@@ -6308,7 +6240,7 @@ main#browse-page {
   }
 }
 
-/* Keep web content clear of Android's system bars when drawing edge to edge. */
+/* Android overlays transparent system bars; keep app controls within their insets. */
 @media (max-width: 760px) {
   #browse-page:not(.home-hero-visible):not(.details-open) {
     padding-top: max(12px, env(safe-area-inset-top), var(--native-safe-area-top));
@@ -6592,6 +6524,8 @@ main#browse-page {
   top: max(8px, env(safe-area-inset-top), var(--native-safe-area-top));
   right: var(--hero-inline-gutter);
   left: var(--hero-inline-gutter);
+  width: auto;
+  min-width: 0;
   display: flex;
   min-height: 42px;
   align-items: center;
@@ -6624,16 +6558,16 @@ main#browse-page {
 }
 
 .app-header-actions {
-  position: fixed;
+  position: absolute;
   z-index: 10002;
-  top: max(12px, env(safe-area-inset-top), var(--native-safe-area-top));
-  right: max(12px, env(safe-area-inset-right), var(--native-safe-area-right));
+  top: 0;
+  right: 0;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  max-width: calc(100vw - 72px);
+  max-width: calc(100% - 58px);
   margin: 0;
 }
 

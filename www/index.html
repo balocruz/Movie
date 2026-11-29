@@ -7,23 +7,13 @@
     <meta name="theme-color" content="#101010">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="notifications.css">
 </head>
 <body>
-    <div id="app-loading" class="app-loading" role="status" aria-live="polite">
-        <img class="app-loading-logo" src="favicon.svg" alt="">
-        <strong class="app-loading-title">Movies<span>Hub</span></strong>
-        <span class="app-loading-caption">Loading...</span>
-        <span class="app-loading-indicator" aria-hidden="true"></span>
-    </div>
     <main id="browse-page">
         <!-- Top Navigation & Search -->
         <header class="app-header">
             <h1 class="logo"><img src="favicon.svg" alt="MoviesHub" width="34" height="34"></h1>
             <div class="app-header-actions" role="group" aria-label="App actions">
-                <button id="notification-preferences-button" class="notification-preferences-button" type="button" aria-label="Notification preferences" aria-haspopup="dialog" aria-pressed="false" title="Notification preferences">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
-                </button>
                 <div class="genre-picker" id="genre-bar">
                     <button class="genre-picker-toggle" id="genre-picker-toggle" type="button" aria-expanded="false" aria-controls="genre-options" aria-label="Browse genres. Current selection: All" title="Browse genres">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="8" cy="6" r="2" fill="#101010"></circle><circle cx="15" cy="12" r="2" fill="#101010"></circle><circle cx="10" cy="18" r="2" fill="#101010"></circle></svg>
@@ -278,21 +268,6 @@
             <div class="app-update-actions">
                 <button id="app-update-later" class="app-update-later" type="button">Later</button>
                 <a id="app-update-download" class="app-update-download" href="#" target="_blank" rel="noopener noreferrer">Download update</a>
-            </div>
-        </div>
-    </dialog>
-
-    <dialog id="notification-dialog" class="notification-dialog" aria-labelledby="notification-title" aria-describedby="notification-description">
-        <div class="notification-dialog-content">
-            <button id="notification-dialog-close" class="notification-dialog-close" type="button" aria-label="Close notification preferences">×</button>
-            <p class="notification-eyebrow">MOVIESHUB ALERTS</p>
-            <h2 id="notification-title">A good watch, at the right time.</h2>
-            <p id="notification-description" class="notification-description">Get an occasional note when a new series premieres or a title matches your saved list. MoviesHub checks when you open the app—not in the background—and keeps your library on this device.</p>
-            <p id="notification-status" class="notification-status" role="status" aria-live="polite" hidden></p>
-            <div class="notification-dialog-actions">
-                <button id="notification-enable" class="notification-enable" type="button">Turn on alerts</button>
-                <button id="notification-disable" class="notification-disable" type="button" hidden>Turn off alerts</button>
-                <button id="notification-later" class="notification-later" type="button">Not now</button>
             </div>
         </div>
     </dialog>

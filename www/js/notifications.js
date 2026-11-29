@@ -1,10 +1,10 @@
 import { apiGet } from "./api.js";
 import { getHistory, getMyList } from "./storage.js";
 
-const PREFERENCES_KEY = "movieshub.notifications.preferences.v1";
+const PERMISSION_PROMPT_KEY = "movieshub.notifications.systemPermissionPrompted.v1";
 const LAST_CHECK_KEY = "movieshub.notifications.lastCheck.v1";
 const RECENT_ALERTS_KEY = "movieshub.notifications.recentAlerts.v1";
-const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const MAX_LOOKBACK_MS = 7 * CHECK_INTERVAL_MS;
 const CHANNEL_ID = "movieshub-discovery";
 
@@ -14,27 +14,6 @@ function readJson(key, fallback) {
         return value && typeof value === "object" ? value : fallback;
     } catch {
         return fallback;
-    }
-}
-
-function readPreferences() {
-    const saved = readJson(PREFERENCES_KEY, {});
-    return {
-        enabled: saved.enabled === true,
-        promptSeen: saved.promptSeen === true
-    };
-}
-
-function writePreferences(preferences) {
-    try {
-        localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
-        document.body.classList.toggle("notifications-enabled", preferences.enabled);
-        const button = document.getElementById("notification-preferences-button");
-        button?.setAttribute("aria-pressed", String(preferences.enabled));
-        return true;
-    } catch (error) {
-        console.warn("MoviesHub couldn't save notification preferences:", error);
-        return false;
     }
 }
 
@@ -135,10 +114,11 @@ async function getNewPremieres(lastCheckAt, now) {
 
 async function getTrendingTitles() {
     const response = await apiGet("/trending/all/week");
-    return (response?.results || []).map((item) => ({
+    const titles = (response?.results || []).map((item) => ({
         ...item,
         media_type: item.media_type
     })).filter((item) => item.id && ["movie", "tv"].includes(item.media_type));
+    return filterRecentAlerts(titles);
 }
 
 function makeNotification(item, kind, source = null) {
@@ -157,7 +137,7 @@ function makeNotification(item, kind, source = null) {
             ? source.source === "list"
                 ? `Since you saved ${seed}, ${title} may be a good fit. Tap for details.`
                 : `Based on your recent watching, ${title} may be a good fit. Tap for details.`
-            : `Take a look at ${title} in MoviesHub.`;
+            : `Trending this week: ${title}. Tap to explore it in MoviesHub.`;
     }
 
     return {
@@ -179,41 +159,24 @@ function makeNotification(item, kind, source = null) {
 }
 
 export function createNotifications() {
-    const button = document.getElementById("notification-preferences-button");
-    const dialog = document.getElementById("notification-dialog");
-    const description = document.getElementById("notification-description");
-    const status = document.getElementById("notification-status");
-    const enableButton = document.getElementById("notification-enable");
-    const disableButton = document.getElementById("notification-disable");
-    const closeButton = document.getElementById("notification-dialog-close");
-    const laterButton = document.getElementById("notification-later");
     let plugin = null;
     let checkPromise = null;
 
-    function showStatus(message) {
-        if (!status) return;
-        status.textContent = message;
-        status.hidden = !message;
-    }
+    async function requestSystemPermissionOnce() {
+        if (!plugin) return false;
+        const current = await plugin.checkPermissions();
+        if (current.display === "granted") return true;
+        if (current.display !== "prompt") return false;
 
-    function showPreferences() {
-        const preferences = readPreferences();
-        if (description) {
-            description.textContent = preferences.enabled
-                ? "Alerts are checked when you open MoviesHub. We use your saved titles and watch history on this device, send no more than one alert per day, and don't check in the background."
-                : "Get an occasional note when a new series premieres or a title matches your saved list. MoviesHub checks when you open the app—not in the background—and keeps your library on this device.";
+        try {
+            if (localStorage.getItem(PERMISSION_PROMPT_KEY) === "true") return false;
+            localStorage.setItem(PERMISSION_PROMPT_KEY, "true");
+        } catch {
+            // The Android system permission state remains authoritative.
         }
-        if (enableButton) enableButton.hidden = preferences.enabled;
-        if (disableButton) disableButton.hidden = !preferences.enabled;
-        showStatus("");
-        if (dialog?.showModal) dialog.showModal();
-        else dialog?.setAttribute("open", "");
-    }
 
-    function dismissPreferences() {
-        const preferences = readPreferences();
-        if (!preferences.enabled) writePreferences({ ...preferences, promptSeen: true });
-        dialog?.close?.();
+        const result = await plugin.requestPermissions();
+        return result?.display === "granted";
     }
 
     async function notify(item, kind, source = null) {
@@ -238,8 +201,8 @@ export function createNotifications() {
         }
     }
 
-    async function checkForContent(forcePersonalPick = false) {
-        if (!plugin || checkPromise || !readPreferences().enabled) return;
+    async function checkForContent() {
+        if (!plugin || checkPromise) return;
         const now = Date.now();
         let lastCheckAt = 0;
         try {
@@ -247,7 +210,7 @@ export function createNotifications() {
         } catch {
             lastCheckAt = 0;
         }
-        if (!forcePersonalPick && lastCheckAt && now - lastCheckAt < CHECK_INTERVAL_MS) return;
+        if (lastCheckAt && now - lastCheckAt < CHECK_INTERVAL_MS) return;
 
         checkPromise = (async () => {
             try {
@@ -258,10 +221,9 @@ export function createNotifications() {
                 let newTitles = [];
                 if (lastCheckAt) newTitles = await getNewPremieres(lastCheckAt, now);
 
-                let selection = null;
-                if (newTitles.length && signals.length) {
-                    selection = pickForLibrary(newTitles, signals, excluded);
-                }
+                let selection = newTitles.length && signals.length
+                    ? pickForLibrary(newTitles, signals, excluded)
+                    : null;
                 if (selection) {
                     if (!await notify(selection.candidate, "pick", selection.source)) {
                         throw new Error("The personalized notification couldn't be scheduled.");
@@ -270,11 +232,12 @@ export function createNotifications() {
                     if (!await notify(newTitles[0], "premiere")) {
                         throw new Error("The premiere notification couldn't be scheduled.");
                     }
-                } else if (signals.length) {
+                } else {
                     const trending = await getTrendingTitles();
-                    selection = pickForLibrary(trending, signals, excluded);
-                    if (selection && !await notify(selection.candidate, "pick", selection.source)) {
-                        throw new Error("The personalized notification couldn't be scheduled.");
+                    selection = signals.length ? pickForLibrary(trending, signals, excluded) : null;
+                    const candidate = selection?.candidate || trending.find((item) => !excluded.has(itemKey(item)));
+                    if (candidate && !await notify(candidate, "pick", selection?.source || null)) {
+                        throw new Error("The discovery notification couldn't be scheduled.");
                     }
                 }
 
@@ -288,30 +251,12 @@ export function createNotifications() {
         return checkPromise;
     }
 
-    async function enableNotifications() {
-        if (!plugin) return;
-        showStatus("Waiting for Android notification permission…");
+    async function requestPermissionAndCheck() {
         try {
-            const current = await plugin.checkPermissions();
-            const permission = current.display === "granted" ? current : await plugin.requestPermissions();
-            if (permission.display !== "granted") {
-                showStatus("Notifications are off. You can allow them later in Android settings.");
-                writePreferences({ enabled: false, promptSeen: true });
-                return;
-            }
-
-            writePreferences({ enabled: true, promptSeen: true });
-            dialog?.close?.();
-            await checkForContent(true);
+            if (await requestSystemPermissionOnce()) await checkForContent();
         } catch (error) {
-            console.warn("MoviesHub couldn't request notification permission:", error);
-            showStatus("Android couldn't enable notifications. Please try again from the bell button.");
+            console.warn("MoviesHub system notification permission is unavailable:", error);
         }
-    }
-
-    function disableNotifications() {
-        writePreferences({ enabled: false, promptSeen: true });
-        dialog?.close?.();
     }
 
     async function initialize() {
@@ -320,8 +265,6 @@ export function createNotifications() {
         plugin = capacitor?.Plugins?.LocalNotifications || null;
         if (!plugin || nativePlatform === "web") return;
 
-        document.body.classList.add("notifications-native");
-        writePreferences(readPreferences());
         try {
             await plugin.createChannel({
                 id: CHANNEL_ID,
@@ -336,16 +279,6 @@ export function createNotifications() {
             console.warn("MoviesHub notification channel setup was unavailable:", error);
         }
 
-        button?.addEventListener("click", showPreferences);
-        enableButton?.addEventListener("click", () => void enableNotifications());
-        disableButton?.addEventListener("click", disableNotifications);
-        closeButton?.addEventListener("click", dismissPreferences);
-        laterButton?.addEventListener("click", dismissPreferences);
-        dialog?.addEventListener("cancel", dismissPreferences);
-        dialog?.addEventListener("click", (event) => {
-            if (event.target === dialog) dismissPreferences();
-        });
-
         try {
             await plugin.addListener("localNotificationActionPerformed", (event) => {
                 const item = event?.notification?.extra?.item;
@@ -356,19 +289,18 @@ export function createNotifications() {
             });
             const app = capacitor?.Plugins?.App;
             await app?.addListener?.("appStateChange", ({ isActive }) => {
-                if (isActive) void checkForContent();
+                if (isActive) void requestPermissionAndCheck();
             });
         } catch (error) {
             console.warn("MoviesHub notification listeners couldn't be registered:", error);
         }
 
-        if (readPreferences().enabled) {
-            void checkForContent();
-        } else if (!readPreferences().promptSeen) {
-            window.setTimeout(() => {
-                if (!dialog?.open && !document.hidden) showPreferences();
-            }, 5000);
-        }
+        window.setTimeout(() => {
+            if (!document.hidden) void requestPermissionAndCheck();
+        }, 1400);
+        window.setInterval(() => {
+            if (!document.hidden) void requestPermissionAndCheck();
+        }, CHECK_INTERVAL_MS);
     }
 
     return { initialize };

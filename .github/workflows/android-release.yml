@@ -9,7 +9,7 @@ on:
       release_version:
         description: Release version (without the leading v)
         required: true
-        default: '1.2.5'
+        default: '1.2.6'
         type: string
 
 permissions:

@@ -66,18 +66,14 @@ public class MainActivity extends BridgeActivity {
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         );
 
-        // Set this before Capacitor creates its CoordinatorLayout/WebView.
-        // Applying it only after super.onCreate() can leave the initial status
-        // bar inset reserved as a black strip even after immersive bars hide.
+
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         super.onCreate(savedInstanceState);
 
-        // Draw the app behind Android's status and navigation bars. The web UI
-        // applies safe-area padding to interactive controls so they stay usable.
+
         configureEdgeToEdgeWindow();
 
-        // Register modern OnBackPressedCallback for predictive back gestures and custom view exit
         onBackPressedCallback = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
@@ -92,9 +88,7 @@ public class MainActivity extends BridgeActivity {
         if (webView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(webView, (view, insets) -> {
                 applySafeAreaCss(webView, insets);
-                // The WebView content draws edge-to-edge. Keep the measured
-                // insets for CSS controls, but don't let the WebView apply the
-                // status-bar inset as extra top layout space a second time.
+
                 return WindowInsetsCompat.CONSUMED;
             });
             ViewCompat.requestApplyInsets(webView);
@@ -324,10 +318,17 @@ public class MainActivity extends BridgeActivity {
         WindowInsetsControllerCompat bars = new WindowInsetsControllerCompat(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
-        // Keep the app immersive during normal browsing. Android reveals the
-        // bars temporarily when the user swipes from an edge, then hides them.
-        bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        bars.hide(WindowInsetsCompat.Type.systemBars());
+        // Keep Android's status and navigation bars visible and transparent.
+        // The WebView draws behind them, while CSS uses their insets to keep
+        // controls clear of the clock, cutouts, and gesture area.
+        bars.show(WindowInsetsCompat.Type.systemBars());
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            window.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            );
+        }
     }
 
     private void applySafeAreaCss(WebView webView, WindowInsetsCompat insets) {
@@ -335,6 +336,8 @@ public class MainActivity extends BridgeActivity {
             return;
         }
 
+        // Draw page backgrounds edge-to-edge, then let CSS inset interactive
+        // controls beneath the visible Android bars and around display cutouts.
         Insets safe = insets.getInsets(
             WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
         );
