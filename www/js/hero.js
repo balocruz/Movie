@@ -31,8 +31,6 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
     let timer = 0;
     let isVisible = true;
     let isPaused = false;
-    let isHovering = false;
-    let hasFocus = false;
     let isTouching = false;
     let destroyed = false;
     let touchStart = null;
@@ -56,7 +54,10 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
     }
 
     function refreshPaused() {
-        isPaused = isHovering || hasFocus || isTouching;
+        // Hover and a button retaining focus must not freeze the carousel.
+        // Explicit arrow/dot activation resets its timer; touch pauses only
+        // while the user is actively swiping.
+        isPaused = isTouching;
         if (isPaused) clearTimer();
         else scheduleNext();
     }
@@ -217,16 +218,6 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         if (movie) onMoreInfo(movie, movie.media_type);
     });
     retryButton.addEventListener("click", onRetry);
-    root.addEventListener("pointerenter", (event) => {
-        if (event.pointerType === "mouse") { isHovering = true; refreshPaused(); }
-    });
-    root.addEventListener("pointerleave", (event) => {
-        if (event.pointerType === "mouse") { isHovering = false; refreshPaused(); }
-    });
-    root.addEventListener("focusin", () => { hasFocus = true; refreshPaused(); });
-    root.addEventListener("focusout", (event) => {
-        if (!root.contains(event.relatedTarget)) { hasFocus = false; refreshPaused(); }
-    });
     root.addEventListener("touchstart", (event) => {
         if (event.target.closest("button")) return;
         const touch = event.changedTouches[0];

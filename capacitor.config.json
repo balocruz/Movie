@@ -14,5 +14,11 @@
       "*.vidsrc.pro",
       "*.autoembed.cc"
     ]
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_movieshub",
+      "iconColor": "#e50914"
+    }
   }
 }

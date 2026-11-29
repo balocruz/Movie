@@ -30,6 +30,8 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
     const RECENT_MESSAGE_COUNT = 6;
     const MAX_SUMMARY_LENGTH = 1800;
     const MAX_HISTORY_MESSAGES = 80;
+    const MAX_CONTEXT_MESSAGE_LENGTH = 1900;
+    const MAX_CONTEXT_TEXT_LENGTH = 11000;
     let recognition = null;
     let isRecording = false;
     let isVoiceStarting = false;
@@ -231,21 +233,50 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
         return cards.length;
     }
 
-    function formatContextMessage(message, includeSpeaker = true, maxTextLength = Number.POSITIVE_INFINITY) {
+    function formatContextMessage(message, includeSpeaker = true, maxTextLength = Number.POSITIVE_INFINITY, compactCards = false) {
         const speaker = message.role === "user" ? "User" : "Maya";
+        const speakerPrefix = includeSpeaker ? `${speaker}: ` : "";
         const text = String(message.text || "").replace(/\s+/g, " ").trim();
         const cardContext = message.role === "assistant" && Array.isArray(message.recommendations)
-            ? message.recommendations.slice(0, 6).map((item) => ({
-                id: Number(item.id),
-                media_type: item.media_type,
-                title: mediaTitle(item).slice(0, 80),
-                year: String(item.release_date || item.first_air_date || "").slice(0, 4)
-            })).filter((item) => Number.isInteger(item.id) && item.id > 0 && item.title)
+            ? message.recommendations.slice(0, 6).map((item) => {
+                const card = {
+                    id: Number(item.id),
+                    media_type: item.media_type,
+                    title: mediaTitle(item).slice(0, 80),
+                    year: String(item.release_date || item.first_air_date || "").slice(0, 4)
+                };
+                if (!compactCards) {
+                    card.rating = Number.isFinite(Number(item.vote_average)) && Number(item.vote_average) > 0
+                        ? Number(item.vote_average).toFixed(1)
+                        : null;
+                    card.overview = String(item.overview || "").replace(/\s+/g, " ").trim().slice(0, 180);
+                    card.why_recommended = String(item.reason || "").replace(/\s+/g, " ").trim().slice(0, 120);
+                }
+                return card;
+            }).filter((item) => Number.isInteger(item.id) && item.id > 0 && item.title)
             : [];
-        const cards = cardContext.length
-            ? `\nVerified recommendation cards (catalog facts): ${JSON.stringify(cardContext)}`
+        const textLimit = Number.isFinite(maxTextLength)
+            ? Math.max(0, maxTextLength)
+            : MAX_CONTEXT_MESSAGE_LENGTH;
+        const formatCards = (items) => items.length
+            ? `\nVerified recommendation cards (catalog facts): ${JSON.stringify(items)}`
             : "";
-        return `${includeSpeaker ? `${speaker}: ` : ""}${text.slice(0, maxTextLength)}${cards}`;
+        let includedCards = cardContext;
+        let messageText = text.slice(0, textLimit);
+        let formatted = `${speakerPrefix}${messageText}${formatCards(includedCards)}`;
+
+        while (formatted.length > MAX_CONTEXT_MESSAGE_LENGTH && includedCards.length) {
+            includedCards = includedCards.slice(0, -1);
+            const cards = formatCards(includedCards);
+            const availableText = Math.max(0, MAX_CONTEXT_MESSAGE_LENGTH - speakerPrefix.length - cards.length);
+            messageText = text.slice(0, Math.min(textLimit, availableText));
+            formatted = `${speakerPrefix}${messageText}${cards}`;
+        }
+
+        if (formatted.length > MAX_CONTEXT_MESSAGE_LENGTH) {
+            formatted = `${speakerPrefix}${messageText.slice(0, Math.max(0, MAX_CONTEXT_MESSAGE_LENGTH - speakerPrefix.length))}`;
+        }
+        return formatted;
     }
 
     function normalizeMediaType(value) {
@@ -348,7 +379,7 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
         let remaining = MAX_SUMMARY_LENGTH - prefix.length;
         const addIndex = (index) => {
             if (selected.has(index) || remaining <= 0) return;
-            const excerpt = formatContextMessage(omittedMessages[index], true, 360);
+            const excerpt = formatContextMessage(omittedMessages[index], true, 360, true);
             if (excerpt.length > remaining) return;
             selected.set(index, excerpt);
             remaining -= excerpt.length + 1;
@@ -380,11 +411,16 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
     function getRequestContext() {
         const omittedMessages = history.slice(0, -RECENT_MESSAGE_COUNT);
         const contextSummary = buildContextSummary(omittedMessages);
-        const recentMessages = history.slice(-RECENT_MESSAGE_COUNT).map((message) => ({
-            role: message.role,
-            text: formatContextMessage(message, false)
-        }));
-        const budget = 11000 - contextSummary.length;
+        const recentHistory = history.slice(-RECENT_MESSAGE_COUNT);
+        const recentMessages = recentHistory.map((message) => {
+            const hasRecommendations = message.role === "assistant" && Array.isArray(message.recommendations)
+                && message.recommendations.length > 0;
+            return {
+                role: message.role,
+                text: formatContextMessage(message, false, hasRecommendations ? 900 : MAX_CONTEXT_MESSAGE_LENGTH, true)
+            };
+        });
+        const budget = MAX_CONTEXT_TEXT_LENGTH - contextSummary.length;
         const context = { messages: recentMessages, contextSummary };
         while (recentMessages.length > 1
             && (recentMessages.reduce((total, message) => total + message.text.length, 0) > budget
@@ -909,6 +945,8 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
                     ? "Maya is busy right now. Please try again shortly."
                     : response.status === 429
                         ? "Maya can't take more requests right now. Please wait a little and try again."
+                        : response.status === 400 && /Send up to 20 non-empty user and assistant messages/i.test(result.error || "")
+                            ? "I couldn't fit the recent conversation into that request. Please try a shorter message."
                         : result.error || "Maya couldn't answer that just now. Please try again.";
                 const error = new Error(requestError);
                 error.retryable = response.status === 502 || response.status === 503;

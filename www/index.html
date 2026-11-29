@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#101010">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="notifications.css">
 </head>
 <body>
     <div id="app-loading" class="app-loading" role="status" aria-live="polite">
@@ -19,12 +20,51 @@
         <!-- Top Navigation & Search -->
         <header class="app-header">
             <h1 class="logo"><img src="favicon.svg" alt="MoviesHub" width="34" height="34"></h1>
-            <nav class="primary-nav" aria-label="Main navigation">
-                <button class="nav-expand-toggle" id="nav-expand-toggle" type="button" aria-expanded="false" aria-label="Expand navigation" title="Expand navigation">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                    <span>Navigation</span>
+            <div class="app-header-actions" role="group" aria-label="App actions">
+                <button id="notification-preferences-button" class="notification-preferences-button" type="button" aria-label="Notification preferences" aria-haspopup="dialog" aria-pressed="false" title="Notification preferences">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
                 </button>
-                <button class="nav-btn active" type="button" data-view="home" aria-current="page">
+                <div class="genre-picker" id="genre-bar">
+                    <button class="genre-picker-toggle" id="genre-picker-toggle" type="button" aria-expanded="false" aria-controls="genre-options" aria-label="Browse genres. Current selection: All" title="Browse genres">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="8" cy="6" r="2" fill="#101010"></circle><circle cx="15" cy="12" r="2" fill="#101010"></circle><circle cx="10" cy="18" r="2" fill="#101010"></circle></svg>
+                        <span class="genre-picker-label">Genres</span>
+                        <span class="genre-picker-selection" id="genre-picker-selection">All</span>
+                        <svg class="genre-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"></path></svg>
+                    </button>
+                    <nav class="genre-bar genre-picker-options" id="genre-options" aria-label="Browse by genre" hidden>
+                        <button class="genre-btn active" type="button" data-genre="all" aria-pressed="true">All</button>
+                        <button class="genre-btn" type="button" data-movie-genre="28" data-tv-genre="10759" data-tv-label="Action &amp; Adventure" aria-pressed="false">Action</button>
+                        <button class="genre-btn" type="button" data-movie-genre="12" data-tv-genre="10759" data-tv-label="Action &amp; Adventure" aria-pressed="false">Adventure</button>
+                        <button class="genre-btn" type="button" data-movie-genre="16" data-tv-genre="16" aria-pressed="false">Animation</button>
+                        <button class="genre-btn" type="button" data-movie-genre="35" data-tv-genre="35" aria-pressed="false">Comedy</button>
+                        <button class="genre-btn" type="button" data-movie-genre="80" data-tv-genre="80" aria-pressed="false">Crime</button>
+                        <button class="genre-btn" type="button" data-movie-genre="99" data-tv-genre="99" aria-pressed="false">Documentary</button>
+                        <button class="genre-btn" type="button" data-movie-genre="18" data-tv-genre="18" aria-pressed="false">Drama</button>
+                        <button class="genre-btn" type="button" data-movie-genre="10751" data-tv-genre="10751" aria-pressed="false">Family</button>
+                        <button class="genre-btn" type="button" data-movie-genre="14" data-tv-genre="10765" data-tv-label="Sci-Fi &amp; Fantasy" aria-pressed="false">Fantasy</button>
+                        <button class="genre-btn" type="button" data-movie-genre="36" aria-pressed="false">History</button>
+                        <button class="genre-btn" type="button" data-movie-genre="27" aria-pressed="false">Horror</button>
+                        <button class="genre-btn" type="button" data-tv-genre="10762" aria-pressed="false">Kids</button>
+                        <button class="genre-btn" type="button" data-movie-genre="10402" aria-pressed="false">Music</button>
+                        <button class="genre-btn" type="button" data-movie-genre="9648" data-tv-genre="9648" aria-pressed="false">Mystery</button>
+                        <button class="genre-btn" type="button" data-movie-genre="10770" aria-pressed="false">TV Movie</button>
+                        <button class="genre-btn" type="button" data-tv-genre="10763" aria-pressed="false">News</button>
+                        <button class="genre-btn" type="button" data-tv-genre="10764" aria-pressed="false">Reality</button>
+                        <button class="genre-btn" type="button" data-movie-genre="10749" data-tv-genre="10749" aria-pressed="false">Romance</button>
+                        <button class="genre-btn" type="button" data-movie-genre="878" data-tv-genre="10765" data-tv-label="Sci-Fi &amp; Fantasy" aria-pressed="false">Sci-Fi</button>
+                        <button class="genre-btn" type="button" data-tv-genre="10766" aria-pressed="false">Soap</button>
+                        <button class="genre-btn" type="button" data-tv-genre="10767" aria-pressed="false">Talk</button>
+                        <button class="genre-btn" type="button" data-movie-genre="53" aria-pressed="false">Thriller</button>
+                        <button class="genre-btn" type="button" data-movie-genre="10752" data-tv-genre="10768" data-tv-label="War &amp; Politics" aria-pressed="false">War</button>
+                        <button class="genre-btn" type="button" data-movie-genre="37" data-tv-genre="37" aria-pressed="false">Western</button>
+                    </nav>
+                </div>
+                <button class="nav-btn search-nav-btn header-search-button" type="button" data-view="search" aria-label="Search movies and TV shows" title="Search">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+                </button>
+            </div>
+            <nav class="primary-nav" aria-label="Main navigation">
+                <button class="nav-btn active" type="button" data-view="home" aria-label="Discover" aria-current="page">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m15.8 8.2-2.6 5.2-5 2.4 2.4-5z"></path></svg>
                     <span class="nav-label-full">Discover</span>
                 </button>
@@ -33,17 +73,13 @@
                     <span class="nav-label-full">Recently Watched</span>
                     <span class="nav-label-short">Watched</span>
                 </button>
-                <button class="nav-btn" type="button" data-view="my-list">
+                <button class="nav-btn" type="button" data-view="my-list" aria-label="My List">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.5L6 21z"></path></svg>
                     <span class="nav-label-full">My List</span>
                 </button>
-                <button class="nav-btn" type="button" data-view="chat">
+                <button class="nav-btn" type="button" data-view="chat" aria-label="Maya">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z"></path><path d="M12.5 7.5v4m-2-2h4"></path></svg>
                     <span class="nav-label-full">Maya</span>
-                </button>
-                <button class="nav-btn search-nav-btn" type="button" data-view="search" aria-label="Search">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-                    <span class="nav-label-full">Search</span>
                 </button>
             </nav>
         </header>
@@ -83,31 +119,39 @@
                     <p data-hero-status-message>Loading this week’s featured titles…</p>
                     <button class="secondary-action" type="button" data-hero-retry hidden>Try again</button>
                 </div>
-                <div class="featured-controls" aria-label="Carousel controls">
-                    <button class="featured-arrow" type="button" data-hero-previous aria-label="Previous featured title">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
-                    </button>
-                    <div class="featured-dots" data-hero-dots role="group" aria-label="Choose a featured title"></div>
-                    <button class="featured-arrow" type="button" data-hero-next aria-label="Next featured title">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
-                    </button>
+                <div class="featured-controls">
+                    <div class="featured-carousel-controls" role="group" aria-label="Carousel controls">
+                        <button class="featured-arrow" type="button" data-hero-previous aria-label="Previous featured title">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+                        </button>
+                        <div class="featured-dots" data-hero-dots role="group" aria-label="Choose a featured title"></div>
+                        <button class="featured-arrow" type="button" data-hero-next aria-label="Next featured title">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                        </button>
+                    </div>
                 </div>
             </section>
-            <nav class="genre-bar" id="genre-bar" aria-label="Browse by genre">
-                <button class="genre-btn active" data-genre="all" aria-pressed="true">All</button>
-                <button class="genre-btn" data-movie-genre="28" data-tv-genre="10759" aria-pressed="false">Action</button>
-                <button class="genre-btn" data-movie-genre="35" data-tv-genre="35" aria-pressed="false">Comedy</button>
-                <button class="genre-btn" data-movie-genre="18" data-tv-genre="18" aria-pressed="false">Drama</button>
-                <button class="genre-btn" data-movie-genre="878" data-tv-genre="10765" aria-pressed="false">Sci-Fi</button>
-                <button class="genre-btn" data-movie-genre="27" data-tv-genre="27" aria-pressed="false">Horror</button>
-                <button class="genre-btn" data-movie-genre="10749" data-tv-genre="10749" aria-pressed="false">Romance</button>
-                <button class="genre-btn" data-movie-genre="16" data-tv-genre="16" aria-pressed="false">Animation</button>
-            </nav>
             <div id="categories-container"></div>
+            <section id="genre-page" class="genre-page" aria-labelledby="genre-page-title" hidden>
+                <header class="genre-page-header">
+                    <button id="genre-page-back" class="back-button genre-page-back" type="button">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+                        <span>Discover</span>
+                    </button>
+                    <div class="genre-page-heading">
+                        <p class="genre-page-eyebrow">Explore by genre</p>
+                        <h2 id="genre-page-title"></h2>
+                    </div>
+                </header>
+                <div id="genre-categories-container"></div>
+            </section>
         </div>
 
         <section id="details-page" class="details-page" aria-labelledby="details-title" hidden>
-            <button id="details-back" class="back-button" type="button">Back</button>
+            <button id="details-back" class="back-button" type="button" aria-label="Back to the previous screen">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+                <span>Back</span>
+            </button>
             <div class="details-hero">
                 <img id="details-backdrop" class="details-backdrop" alt="" loading="lazy">
                 <div class="details-shade"></div>
@@ -234,6 +278,21 @@
             <div class="app-update-actions">
                 <button id="app-update-later" class="app-update-later" type="button">Later</button>
                 <a id="app-update-download" class="app-update-download" href="#" target="_blank" rel="noopener noreferrer">Download update</a>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="notification-dialog" class="notification-dialog" aria-labelledby="notification-title" aria-describedby="notification-description">
+        <div class="notification-dialog-content">
+            <button id="notification-dialog-close" class="notification-dialog-close" type="button" aria-label="Close notification preferences">×</button>
+            <p class="notification-eyebrow">MOVIESHUB ALERTS</p>
+            <h2 id="notification-title">A good watch, at the right time.</h2>
+            <p id="notification-description" class="notification-description">Get an occasional note when a new series premieres or a title matches your saved list. MoviesHub checks when you open the app—not in the background—and keeps your library on this device.</p>
+            <p id="notification-status" class="notification-status" role="status" aria-live="polite" hidden></p>
+            <div class="notification-dialog-actions">
+                <button id="notification-enable" class="notification-enable" type="button">Turn on alerts</button>
+                <button id="notification-disable" class="notification-disable" type="button" hidden>Turn off alerts</button>
+                <button id="notification-later" class="notification-later" type="button">Not now</button>
             </div>
         </div>
     </dialog>

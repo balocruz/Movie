@@ -9,7 +9,10 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
     let currentPage = 1;
     let totalPages = 1;
     let isLoadingMore = false;
+    let expandedGrid = null;
+    let expandedLoader = null;
     let catalogRequestId = 0;
+    let currentGenre = null;
     let homeObserver = null;
     let activeHomeLoads = 0;
     let homeQueue = [];
@@ -123,7 +126,11 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
 
     function loadHome() {
         const requestId = ++catalogRequestId;
+        currentGenre = null;
         currentCategory = null;
+        isLoadingMore = false;
+        expandedGrid = null;
+        expandedLoader = null;
         homeQueue = [];
         homeObserver?.disconnect();
         homeObserver = null;
@@ -181,25 +188,80 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
         container.replaceChildren(status);
     }
 
-    async function loadGenre(movieGenreId, tvGenreId, genreName) {
+    async function loadGenre(movieGenreId, tvGenreId, genreName, tvGenreName = genreName) {
         const requestId = ++catalogRequestId;
+        currentGenre = { movieGenreId, tvGenreId, genreName, tvGenreName };
+        isLoadingMore = false;
+        expandedGrid = null;
+        expandedLoader = null;
         homeObserver?.disconnect();
         homeSections = [];
         homeQueue = [];
         currentCategory = null;
         container.replaceChildren();
         const categories = [];
-        if (movieGenreId) categories.push({ title: `${genreName} Movies`, url: `https://api.themoviedb.org/3/discover/movie?with_genres=${movieGenreId}&sort_by=popularity.desc`, type: "movie" });
-        if (tvGenreId) categories.push({ title: `${genreName} TV Shows`, url: `https://api.themoviedb.org/3/discover/tv?with_genres=${tvGenreId}&sort_by=popularity.desc`, type: "tv" });
+        if (movieGenreId) {
+            const base = `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(movieGenreId)}`;
+            categories.push({ title: `Popular ${genreName} Movies`, url: `${base}&sort_by=popularity.desc`, type: "movie" });
+            categories.push({ title: `Top Rated ${genreName} Movies`, url: `${base}&sort_by=vote_average.desc&vote_count.gte=100`, type: "movie" });
+        }
+        if (tvGenreId) {
+            const base = `https://api.themoviedb.org/3/discover/tv?with_genres=${encodeURIComponent(tvGenreId)}`;
+            categories.push({ title: `Popular ${tvGenreName} TV Shows`, url: `${base}&sort_by=popularity.desc`, type: "tv" });
+            categories.push({ title: `Top Rated ${tvGenreName} TV Shows`, url: `${base}&sort_by=vote_average.desc&vote_count.gte=50`, type: "tv" });
+        }
+        if (!categories.length) {
+            showMessage(`No ${genreName.toLowerCase()} titles found.`);
+            return;
+        }
+
+        const rows = categories.map((category) => {
+            const section = createSection(category);
+            const row = section.querySelector(".horizontal-row");
+            section.classList.add("is-loading");
+            const message = document.createElement("p");
+            message.className = "catalog-inline-state";
+            message.textContent = "Loading titles...";
+            row.replaceChildren(message);
+            container.appendChild(section);
+            return { category, section, row };
+        });
+
+        async function loadGenreRow(category, section, row) {
+            section.classList.add("is-loading");
+            const message = document.createElement("p");
+            message.className = "catalog-inline-state";
+            message.textContent = "Loading titles...";
+            row.replaceChildren(message);
+            try {
+                const data = await apiGet(category.url);
+                if (requestId !== catalogRequestId) return null;
+                const items = data?.results || [];
+                section.classList.remove("is-loading");
+                section.dataset.loaded = "true";
+                renderItems(row, items, category);
+                return items.length > 0;
+            } catch (error) {
+                if (requestId !== catalogRequestId) return null;
+                section.classList.remove("is-loading");
+                console.warn(`Failed loading ${category.title}:`, error);
+                message.textContent = "This row couldn't load.";
+                const retry = document.createElement("button");
+                retry.type = "button";
+                retry.className = "catalog-retry";
+                retry.textContent = "Try again";
+                retry.addEventListener("click", () => loadGenreRow(category, section, row));
+                row.replaceChildren(message, retry);
+                return null;
+            }
+        }
+
         try {
-            const results = await Promise.all(categories.map(async (category) => ({ category, items: (await apiGet(category.url)).results || [] })));
+            const results = await Promise.all(rows.map(({ category, section, row }) =>
+                loadGenreRow(category, section, row)
+            ));
             if (requestId !== catalogRequestId) return;
-            results.forEach(({ category, items }) => {
-                const section = createSection(category);
-                renderItems(section.querySelector(".horizontal-row"), items, category);
-                container.appendChild(section);
-            });
-            if (!results.length || !results.some(({ items }) => items.length)) showMessage(`No ${genreName.toLowerCase()} titles found.`);
+            if (results.every((hasResults) => hasResults === false)) showMessage(`No ${genreName.toLowerCase()} titles found.`);
         } catch (error) {
             if (requestId !== catalogRequestId) return;
             console.error("Genre fetch failed:", error);
@@ -209,9 +271,13 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
 
     function showResults(title, items, emptyMessage = "No titles found.") {
         catalogRequestId++;
+        currentGenre = null;
         homeObserver?.disconnect();
         homeSections = [];
         currentCategory = null;
+        isLoadingMore = false;
+        expandedGrid = null;
+        expandedLoader = null;
         container.replaceChildren();
         if (!items.length) {
             showMessage(emptyMessage);
@@ -232,7 +298,7 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
     }
 
     async function showExpanded(category) {
-        catalogRequestId++;
+        const requestId = ++catalogRequestId;
         homeObserver?.disconnect();
         homeQueue = [];
         homeSections = [];
@@ -240,6 +306,7 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
         onExpanded?.();
         currentPage = 1;
         totalPages = 1;
+        isLoadingMore = false;
         if (isPlaying()) minimizePlayer();
         container.replaceChildren();
 
@@ -249,55 +316,67 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
         back.type = "button";
         back.className = "back-button";
         back.textContent = "Back to titles";
-        back.addEventListener("click", loadHome);
+        back.addEventListener("click", () => {
+            if (currentGenre) {
+                const { movieGenreId, tvGenreId, genreName, tvGenreName } = currentGenre;
+                loadGenre(movieGenreId, tvGenreId, genreName, tvGenreName);
+            } else {
+                loadHome();
+            }
+        });
         const heading = document.createElement("h2");
         heading.className = "page-title";
         heading.textContent = category.title;
         const grid = document.createElement("div");
-        grid.id = "expanded-grid";
-        grid.className = "grid-container";
+        grid.className = "grid-container expanded-grid";
         const loader = document.createElement("p");
-        loader.id = "infinite-loader";
-        loader.className = "loading-indicator active";
+        loader.className = "loading-indicator active infinite-loader";
         loader.textContent = "Loading titles...";
+        expandedGrid = grid;
+        expandedLoader = loader;
         section.append(back, heading, grid, loader);
         container.appendChild(section);
-        await fetchNextPage();
+        await fetchNextPage(requestId);
     }
 
-    async function fetchNextPage() {
+    async function fetchNextPage(requestId = catalogRequestId) {
         if (!currentCategory || isLoadingMore || currentPage > totalPages) return;
+        const category = currentCategory;
+        const grid = expandedGrid;
+        const loader = expandedLoader;
+        if (!grid || !loader) return;
         isLoadingMore = true;
-        const loader = document.getElementById("infinite-loader");
-        if (loader) loader.classList.add("active");
+        loader.classList.add("active");
         try {
-            const separator = currentCategory.url.includes("?") ? "&" : "?";
-            const data = await apiGet(`${currentCategory.url}${separator}page=${currentPage}`);
+            const separator = category.url.includes("?") ? "&" : "?";
+            const data = await apiGet(`${category.url}${separator}page=${currentPage}`);
+            if (requestId !== catalogRequestId || category !== currentCategory || grid !== expandedGrid) return;
             totalPages = data.total_pages || 1;
-            const grid = document.getElementById("expanded-grid");
-            if (grid && currentCategory) {
-                const existingIds = new Set(Array.from(grid.querySelectorAll("[data-tmdb-id]"), (card) => card.dataset.tmdbId));
-                (data.results || [])
-                    .filter((item) => item.media_type !== "person")
-                    .filter((item) => !currentCategory.animeTrending || (item.genre_ids || []).includes(16) && (item.origin_country || []).includes("JP"))
-                    .filter((item) => item.id && !existingIds.has(String(item.id)))
-                    .forEach((item) => {
-                        const card = createMovieCard(item, { type: currentCategory.type, onOpen });
-                        card.dataset.tmdbId = String(item.id);
-                        grid.appendChild(card);
-                    });
-                currentPage++;
-            }
+            const existingIds = new Set(Array.from(grid.querySelectorAll("[data-tmdb-id]"), (card) => card.dataset.tmdbId));
+            (data.results || [])
+                .filter((item) => item.media_type !== "person")
+                .filter((item) => !category.animeTrending || (item.genre_ids || []).includes(16) && (item.origin_country || []).includes("JP"))
+                .filter((item) => item.id && !existingIds.has(String(item.id)))
+                .forEach((item) => {
+                    const card = createMovieCard(item, { type: category.type, onOpen });
+                    card.dataset.tmdbId = String(item.id);
+                    grid.appendChild(card);
+                });
+            currentPage++;
         } catch (error) {
+            if (requestId !== catalogRequestId || category !== currentCategory) return;
             console.error("Failed loading category titles:", error);
-            if (loader) loader.textContent = "Could not load titles. Scroll to retry.";
+            loader.textContent = "Could not load titles. Scroll to retry.";
         } finally {
-            isLoadingMore = false;
-            if (loader && currentPage > totalPages) loader.classList.remove("active");
+            if (requestId === catalogRequestId) {
+                isLoadingMore = false;
+                if (currentPage > totalPages) loader.classList.remove("active");
+            }
         }
     }
 
     function onScroll() {
+        if (container.closest("[hidden]")) return;
         if (!homeObserver && homeSections.length) {
             const requestId = catalogRequestId;
             homeSections.forEach(({ category, section }) => {
@@ -306,7 +385,10 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
                 if (rect.top < window.innerHeight + 500 && rect.bottom > -100) enqueueHomeCategory(category, section, requestId);
             });
         }
-        if (currentCategory && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 400) fetchNextPage();
+        if (currentCategory && expandedGrid?.isConnected && container.contains(expandedGrid)
+            && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 400) {
+            fetchNextPage(catalogRequestId);
+        }
     }
 
     window.addEventListener("scroll", onScroll, { passive: true });

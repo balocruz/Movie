@@ -66,6 +66,11 @@ public class MainActivity extends BridgeActivity {
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         );
 
+        // Set this before Capacitor creates its CoordinatorLayout/WebView.
+        // Applying it only after super.onCreate() can leave the initial status
+        // bar inset reserved as a black strip even after immersive bars hide.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
         super.onCreate(savedInstanceState);
 
         // Draw the app behind Android's status and navigation bars. The web UI

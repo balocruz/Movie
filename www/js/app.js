@@ -3,22 +3,28 @@ import { createChat } from "./chat.js";
 import { createDetails } from "./details.js";
 import { createFeaturedHero } from "./hero.js";
 import { createLibrary } from "./library.js";
+import { createNotifications } from "./notifications.js";
 import { createPlayer } from "./player.js";
 import { createSearch } from "./search.js";
 import { checkForAppUpdate } from "./updates.js";
 
 const browseContent = document.getElementById("browse-content");
 const genreBar = document.getElementById("genre-bar");
+const genrePage = document.getElementById("genre-page");
+const genrePageTitle = document.getElementById("genre-page-title");
+const genrePageBack = document.getElementById("genre-page-back");
+const genreContentContainer = document.getElementById("genre-categories-container");
 const contentContainer = document.getElementById("categories-container");
 const detailsPage = document.getElementById("details-page");
 const browsePage = document.getElementById("browse-page");
 const chatPage = document.getElementById("chat-page");
+const genreOptions = document.getElementById("genre-options");
+const genrePickerToggle = document.getElementById("genre-picker-toggle");
+const genrePickerSelection = document.getElementById("genre-picker-selection");
 const clearSearchButton = document.getElementById("clear-search");
 const searchExperience = document.getElementById("search-experience");
 const searchExperienceContent = document.getElementById("search-experience-content");
 const navButtons = document.querySelectorAll(".nav-btn");
-const primaryNav = document.querySelector(".primary-nav");
-const navExpandToggle = document.getElementById("nav-expand-toggle");
 const genreButtons = document.querySelectorAll(".genre-btn");
 const searchInput = document.getElementById("search");
 const searchButton = document.getElementById("btn");
@@ -26,6 +32,7 @@ const loadingScreen = document.getElementById("app-loading");
 let currentView = "home";
 let isHomeFeed = true;
 let isSearchMode = false;
+let homeScrollPosition = 0;
 let searchController;
 const chat = createChat({
     page: chatPage,
@@ -61,31 +68,35 @@ function setNavigation(view) {
     });
 }
 
-let navPointerInside = false;
-let navPinnedOpen = false;
-function syncNavigationExpansion() {
-    // Keep the compact sidebar stable for remotes and keyboards. It expands
-    // on mouse hover, or when its explicit toggle is chosen.
-    const expanded = navPointerInside || navPinnedOpen;
-    browsePage.classList.toggle("nav-expanded", expanded);
-    navExpandToggle.setAttribute("aria-expanded", String(expanded));
-    navExpandToggle.setAttribute("aria-label", expanded ? "Collapse navigation" : "Expand navigation");
-    navExpandToggle.title = expanded ? "Collapse navigation" : "Expand navigation";
+function setGenrePickerOpen(open, restoreFocus = false) {
+    genreOptions.hidden = !open;
+    genrePickerToggle.setAttribute("aria-expanded", String(open));
+    if (restoreFocus) genrePickerToggle.focus({ preventScroll: true });
 }
 
-primaryNav.addEventListener("pointerenter", (event) => {
-    if (event.pointerType !== "mouse") return;
-    navPointerInside = true;
-    syncNavigationExpansion();
+function setActiveGenre(button) {
+    genreButtons.forEach((genre) => {
+        const selected = genre === button;
+        genre.classList.toggle("active", selected);
+        genre.setAttribute("aria-pressed", String(selected));
+    });
+    const selectedLabel = button.textContent.trim();
+    genrePickerSelection.textContent = selectedLabel;
+    genrePickerToggle.setAttribute("aria-label", `Browse genres. Current selection: ${selectedLabel}`);
+}
+
+genrePickerToggle.addEventListener("click", () => {
+    setGenrePickerOpen(genreOptions.hidden);
 });
-primaryNav.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "mouse") return;
-    navPointerInside = false;
-    syncNavigationExpansion();
+
+document.addEventListener("click", (event) => {
+    if (!genreBar.contains(event.target)) setGenrePickerOpen(false);
 });
-navExpandToggle.addEventListener("click", () => {
-    navPinnedOpen = !navPinnedOpen;
-    syncNavigationExpansion();
+
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || genreOptions.hidden) return;
+    event.preventDefault();
+    setGenrePickerOpen(false, true);
 });
 
 let library;
@@ -138,15 +149,25 @@ library = createLibrary({
     onOpen: (item, type, historyEntry) => details.show(item, type, historyEntry)
 });
 
+const genreCatalog = createCatalog({
+    container: genreContentContainer,
+    onOpen: (item, type, historyEntry) => details.show(item, type, historyEntry),
+    isPlaying: player.isPlaying,
+    minimizePlayer: player.minimize,
+    onExpanded: () => hero.setVisible(false)
+});
+
 function restoreCurrentView() {
+    setGenrePickerOpen(false);
     const searchOpen = currentView === "search" && isSearchMode;
     browsePage.classList.toggle("chat-mode", currentView === "chat");
     browsePage.classList.toggle("search-mode", searchOpen);
     detailsPage.hidden = true;
+    genrePage.hidden = currentView !== "genre";
     chatPage.hidden = currentView !== "chat";
     browseContent.hidden = currentView === "chat";
     searchExperience.hidden = !searchOpen;
-    contentContainer.hidden = searchOpen;
+    contentContainer.hidden = searchOpen || currentView === "genre";
     genreBar.hidden = currentView !== "home" || searchOpen;
     hero.setVisible(currentView === "home" && isHomeFeed && !searchOpen);
     if (currentView === "history") library.renderRecent();
@@ -156,7 +177,10 @@ function restoreCurrentView() {
 details = createDetails({
     page: detailsPage,
     browseContent,
-    genreBar,
+    onShow: () => {
+        setGenrePickerOpen(false);
+        genreBar.hidden = true;
+    },
     onBack: restoreCurrentView,
     onPlay: (item, type, historyEntry) => player.play(item, type, historyEntry),
     onListChange: () => {
@@ -165,10 +189,12 @@ details = createDetails({
 });
 
 function showView(view) {
+    setGenrePickerOpen(false);
     setNavigation(view);
     browsePage.classList.remove("details-open");
     if (view === "search") {
         isHomeFeed = false;
+        genrePage.hidden = true;
         browsePage.classList.remove("chat-mode");
         detailsPage.hidden = true;
         chatPage.hidden = true;
@@ -182,7 +208,8 @@ function showView(view) {
     if (isSearchMode) searchController?.close();
     isSearchMode = false;
     isHomeFeed = view === "home";
-    hero.setVisible(isHomeFeed);
+    genrePage.hidden = true;
+    hero.setVisible(view === "home");
     browsePage.classList.toggle("chat-mode", view === "chat");
     browsePage.classList.remove("search-mode");
     detailsPage.hidden = true;
@@ -191,7 +218,11 @@ function showView(view) {
     searchExperience.hidden = true;
     contentContainer.hidden = false;
     genreBar.hidden = view !== "home";
-    if (view === "home") catalog.loadHome();
+    if (view === "home") {
+        const allGenresButton = Array.from(genreButtons).find((button) => button.dataset.genre === "all");
+        if (allGenresButton) setActiveGenre(allGenresButton);
+        catalog.loadHome();
+    }
     else if (view === "history") library.renderRecent();
     else if (view === "my-list") library.renderMyList();
     else if (view === "chat") chat.focus();
@@ -199,33 +230,65 @@ function showView(view) {
 
 navButtons.forEach((button) => {
     button.addEventListener("click", () => {
-        navPinnedOpen = false;
-        syncNavigationExpansion();
         showView(button.dataset.view);
     });
 });
 
 genreButtons.forEach((button) => {
     button.addEventListener("click", () => {
+        if (currentView === "home") homeScrollPosition = window.scrollY;
+        else if (currentView === "search") homeScrollPosition = 0;
         setNavigation("home");
         if (isSearchMode) searchController?.close();
         isSearchMode = false;
-        isHomeFeed = button.dataset.genre === "all";
-        hero.setVisible(isHomeFeed);
+        currentView = "genre";
+        genrePage.hidden = false;
+        contentContainer.hidden = true;
+        genreContentContainer.hidden = false;
+        genrePageTitle.textContent = button.textContent.trim();
+        hero.setVisible(false);
         detailsPage.hidden = true;
         browseContent.hidden = false;
-        genreBar.hidden = false;
+        genreBar.hidden = true;
+        browsePage.classList.remove("chat-mode", "search-mode", "details-open");
+        chatPage.hidden = true;
+        searchExperience.hidden = true;
         searchInput.value = "";
-        genreButtons.forEach((genre) => {
-            const selected = genre === button;
-            genre.classList.toggle("active", selected);
-            genre.setAttribute("aria-pressed", String(selected));
-        });
-        button.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        setActiveGenre(button);
+        setGenrePickerOpen(false);
         if (player.isPlaying()) player.minimize();
-        if (button.dataset.genre === "all") catalog.loadHome();
-        else catalog.loadGenre(button.dataset.movieGenre, button.dataset.tvGenre, button.textContent.trim());
+        if (button.dataset.genre === "all") {
+            currentView = "home";
+            genrePage.hidden = true;
+            contentContainer.hidden = false;
+            genreBar.hidden = false;
+            hero.setVisible(true);
+            catalog.loadHome();
+            window.requestAnimationFrame(() => genrePickerToggle.focus({ preventScroll: true }));
+            return;
+        }
+        genreCatalog.loadGenre(
+            button.dataset.movieGenre,
+            button.dataset.tvGenre,
+            button.textContent.trim(),
+            button.dataset.tvLabel || button.textContent.trim()
+        );
+        window.scrollTo({ top: 0, behavior: "auto" });
+        window.requestAnimationFrame(() => genrePageBack.focus({ preventScroll: true }));
     });
+});
+
+genrePageBack.addEventListener("click", () => {
+    genrePage.hidden = true;
+    contentContainer.hidden = false;
+    currentView = "home";
+    setNavigation("home");
+    isHomeFeed = true;
+    genreBar.hidden = false;
+    hero.setVisible(true);
+    browsePage.classList.remove("details-open", "search-mode", "chat-mode");
+    window.scrollTo({ top: homeScrollPosition, behavior: "auto" });
+    window.requestAnimationFrame(() => genrePickerToggle.focus({ preventScroll: true }));
 });
 
 searchController = createSearch({
@@ -248,6 +311,7 @@ searchController = createSearch({
         browsePage.classList.toggle("search-mode", open);
         if (open) {
             setNavigation("search");
+            genrePage.hidden = true;
             browsePage.classList.remove("chat-mode");
             hero.setVisible(false);
             detailsPage.hidden = true;
@@ -258,6 +322,7 @@ searchController = createSearch({
             if (currentView === "search") {
                 setNavigation("home");
                 isHomeFeed = true;
+                genrePage.hidden = true;
                 browseContent.hidden = false;
                 genreBar.hidden = false;
                 contentContainer.hidden = false;
@@ -279,6 +344,25 @@ searchController = createSearch({
     },
     onOpen: (item, type) => details.show(item, type)
 });
+
+const notifications = createNotifications();
+window.addEventListener("movieshub:open-notification-title", (event) => {
+    const { item, mediaType } = event.detail || {};
+    if (!item || !["movie", "tv"].includes(mediaType)) return;
+    if (isSearchMode) searchController?.close();
+    isSearchMode = false;
+    isHomeFeed = true;
+    genrePage.hidden = true;
+    currentView = "home";
+    setNavigation("home");
+    browsePage.classList.remove("chat-mode", "search-mode");
+    chatPage.hidden = true;
+    searchExperience.hidden = true;
+    contentContainer.hidden = false;
+    hero.setVisible(false);
+    details.show(item, mediaType);
+});
+void notifications.initialize();
 
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !detailsPage.hidden && !player.isPlaying()) details.close();

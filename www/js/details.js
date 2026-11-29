@@ -2,7 +2,7 @@ import { apiGet, getYear, imageUrl, mediaTitle } from "./api.js";
 import { createMovieCard } from "./cards.js";
 import { isInMyList, toggleMyList } from "./storage.js";
 
-export function createDetails({ page, browseContent, genreBar, onBack, onPlay, onListChange }) {
+export function createDetails({ page, browseContent, onBack, onShow, onPlay, onListChange }) {
     const backButton = document.getElementById("details-back");
     const hero = page.querySelector(".details-hero");
     const backdrop = document.getElementById("details-backdrop");
@@ -310,11 +310,11 @@ export function createDetails({ page, browseContent, genreBar, onBack, onPlay, o
         returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const itemType = type || item.media_type || (item.first_air_date ? "tv" : "movie");
         activeTitle = { item: { ...item, media_type: itemType }, type: itemType, historyEntry };
+        onShow?.();
         browseContent.hidden = true;
         page.hidden = false;
         page.closest("#browse-page")?.classList.add("details-open");
         page.classList.remove("is-loading");
-        genreBar.hidden = true;
         typeLabel.textContent = itemType === "tv" ? "TV SERIES" : "FILM";
         title.textContent = mediaTitle(item);
         fullOverview.textContent = item.overview || "Loading the full overview...";
@@ -349,13 +349,13 @@ export function createDetails({ page, browseContent, genreBar, onBack, onPlay, o
     }
 
     function close() {
+        if (page.hidden) return;
         requestId++;
         seasonRequestId++;
         page.hidden = true;
         page.closest("#browse-page")?.classList.remove("details-open");
         browseContent.hidden = false;
-        genreBar.hidden = false;
-        onBack();
+        onBack?.();
         const focusTarget = returnFocus;
         returnFocus = null;
         window.requestAnimationFrame(() => {
@@ -371,6 +371,9 @@ export function createDetails({ page, browseContent, genreBar, onBack, onPlay, o
         seasonRequestId++;
         loadDetails(activeTitle.item, activeTitle.type, id);
     });
-    backButton.addEventListener("click", close);
+    backButton.addEventListener("click", (event) => {
+        event.preventDefault();
+        close();
+    });
     return { show, close };
 }
