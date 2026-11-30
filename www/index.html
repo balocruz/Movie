@@ -18,8 +18,31 @@
         <span class="app-loading-indicator" aria-hidden="true"></span>
     </div>
     <script>
-        // Keep a broken or delayed app module from trapping the user on startup.
-        window.setTimeout(() => document.getElementById("app-loading")?.remove(), 12000);
+        // If the app module cannot start, replace the endless hero skeleton with
+        // a visible recovery message and a reload action.
+        window.showMoviesHubStartupFailure = () => {
+            document.getElementById("app-loading")?.remove();
+            const hero = document.getElementById("featured-hero");
+            const copy = hero?.querySelector("[data-hero-copy]");
+            const status = hero?.querySelector("[data-hero-status]");
+            const message = hero?.querySelector("[data-hero-status-message]");
+            const retry = hero?.querySelector("[data-hero-retry]");
+            if (!hero || !status || !message || !retry) return;
+            hero.hidden = false;
+            hero.classList.remove("is-loading");
+            hero.classList.add("has-error");
+            if (copy) copy.hidden = true;
+            status.hidden = false;
+            message.textContent = "MoviesHub couldn't start. Tap to try again.";
+            retry.hidden = false;
+            if (retry.dataset.startupRetryBound !== "true") {
+                retry.dataset.startupRetryBound = "true";
+                retry.addEventListener("click", () => window.location.reload());
+            }
+        };
+        window.setTimeout(() => {
+            if (document.getElementById("app-loading")) window.showMoviesHubStartupFailure();
+        }, 12000);
     </script>
     <main id="browse-page">
         <!-- Top Navigation & Search -->
@@ -284,6 +307,11 @@
         </div>
     </dialog>
 
-    <script type="module" src="js/app.js"></script>
+    <script type="module">
+        import("./js/app.js").catch((error) => {
+            console.error("MoviesHub failed to initialize:", error);
+            window.showMoviesHubStartupFailure?.();
+        });
+    </script>
 </body>
 </html>

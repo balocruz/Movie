@@ -30,6 +30,7 @@ const CACHE_TTL_MS = 120_000;
 const STARTUP_CACHE_KEY = "movieshub.home.trendingMovies.v1";
 const STARTUP_CACHE_TTL_MS = 30 * 60 * 1000;
 const TMDB_REQUEST_TIMEOUT_MS = 12_000;
+export const STARTUP_REQUEST_TIMEOUT_MS = 8_000;
 
 function readStartupCache() {
     try {
@@ -70,7 +71,10 @@ function writeStartupCache(data) {
     }
 }
 
-export async function apiGet(pathOrUrl, { cacheForStartup = false } = {}) {
+export async function apiGet(pathOrUrl, {
+    cacheForStartup = false,
+    timeoutMs = TMDB_REQUEST_TIMEOUT_MS
+} = {}) {
     const url = pathOrUrl.startsWith("http") ? pathOrUrl : `${API_ROOT}${pathOrUrl}`;
     const cached = responseCache.get(url);
     if (cached?.data && Date.now() - cached.timestamp < CACHE_TTL_MS) return cached.data;
@@ -83,7 +87,7 @@ export async function apiGet(pathOrUrl, { cacheForStartup = false } = {}) {
         }
     }
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), TMDB_REQUEST_TIMEOUT_MS);
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
     const promise = fetch(url, {
         headers: {
             accept: "application/json",

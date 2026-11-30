@@ -952,7 +952,9 @@ async function executeSimilarTask(task, accessToken, registry) {
         };
     }
     const sourceKey = addVerifiedItem(registry, source, mediaType);
-    const result = await tmdbGet(`/${mediaType}/${Number(source.id)}/similar`, { language: "en-US", page: 1 }, accessToken);
+    // The recommendations endpoint provides a more useful candidate pool for
+    // an explicit "like this title" request than the broader similar endpoint.
+    const result = await tmdbGet(`/${mediaType}/${Number(source.id)}/recommendations`, { language: "en-US", page: 1 }, accessToken);
     const keys = (result.results || []).slice(0, MAX_ITEMS_PER_TASK)
         .map((item) => addVerifiedItem(registry, item, mediaType))
         .filter(Boolean);
@@ -1326,6 +1328,17 @@ async function executePersonTask(task, accessToken, registry) {
     };
 }
 
+function extractSimilarityTitle(prompt) {
+    const match = String(prompt || "").match(/\b(?:similar\s+to|like|in\s+the\s+vein\s+of|along\s+the\s+lines\s+of)\s+(.+?)\s*[?.!,]*$/i);
+    if (!match) return "";
+    const query = match[1]
+        .replace(/\s+(?:tv|television)?\s*(?:movies?|films?|shows?|series|titles?)\s*$/i, "")
+        .replace(/\s+(?:please|thanks)$/i, "")
+        .trim();
+    if (!query || /^(?:this|that|these|those|it|them|one|another|the\s+(?:first|second|third))$/i.test(query)) return "";
+    return query.slice(0, 120);
+}
+
 function ensureRecommendationResearch(tasks, prompt, preferences) {
     if (!preferences.wantsRecommendations) return tasks;
     const normalized = (Array.isArray(tasks) ? tasks : [])
@@ -1348,12 +1361,13 @@ function ensureRecommendationResearch(tasks, prompt, preferences) {
         : ["movie", "tv"].includes(titleTask?.media_type) ? titleTask.media_type : "";
     let fallbackTask;
 
-    if (similarityIntent && titleTask?.query && similarMediaType) {
+    const similarityQuery = extractSimilarityTitle(prompt) || titleTask?.query;
+    if (similarityIntent && similarityQuery && similarMediaType) {
         fallbackTask = {
             kind: "similar",
-            query: titleTask.query,
+            query: similarityQuery,
             media_type: similarMediaType,
-            year: titleTask.year
+            year: titleTask?.year
         };
     } else {
         const plannerDiscovery = normalized.find((task) => task.kind === "discover");
@@ -1733,7 +1747,11 @@ async function buildMayaResponse({ apiKey, tmdbToken, contents, summary, library
     // Recommendation intent comes from Maya's semantic plan, not a local list
     // of trigger phrases. Regex-parsed genre/year/rating constraints remain
     // filters only; they do not decide whether a user wants title cards.
-    preferences.wantsRecommendations = contextRequestsRecommendations || plannedDiscovery;
+    // Keep clear intent parsed from the user's request even if the planner
+    // occasionally misroutes it to a context-only reply. The planner can add
+    // intent and useful constraints, but cannot suppress explicit title asks.
+    preferences.wantsRecommendations = preferences.wantsRecommendations
+        || contextRequestsRecommendations || plannedDiscovery;
     if (preferences.wantsRecommendations) addRecommendationAnswerGuidance();
 
     if (!functionCalls.length && !preferences.wantsRecommendations) {

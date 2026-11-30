@@ -1,4 +1,4 @@
-import { apiGet, CATEGORIES, hasStartupCache } from "./api.js";
+import { apiGet, CATEGORIES, hasStartupCache, STARTUP_REQUEST_TIMEOUT_MS } from "./api.js";
 import { createMovieCard } from "./cards.js";
 
 const MAX_PARALLEL_HOME_REQUESTS = 2;
@@ -106,7 +106,10 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
             const task = homeQueue.shift();
             if (task.requestId !== catalogRequestId) continue;
             activeHomeLoads++;
-            apiGet(task.category.url, { cacheForStartup: Boolean(task.category.featured) })
+            apiGet(task.category.url, {
+                cacheForStartup: Boolean(task.category.featured),
+                timeoutMs: task.category.featured ? STARTUP_REQUEST_TIMEOUT_MS : undefined
+            })
                 .then((data) => finishHomeRequest(task.category, task.section, task.requestId, data))
                 .catch((error) => finishHomeRequest(task.category, task.section, task.requestId, null, error))
                 .finally(() => {

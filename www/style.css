@@ -3627,6 +3627,45 @@ main {
   content: "";
 }
 
+/* Keep a slow first catalogue response from making startup look like a blank screen. */
+#browse-page #featured-hero.is-loading,
+#browse-page #featured-hero.has-error {
+  height: clamp(220px, 36svh, 320px);
+  min-height: 220px;
+  align-items: center;
+}
+
+#browse-page #featured-hero.is-loading::after {
+  display: none;
+}
+
+#browse-page #featured-hero.is-loading .featured-status,
+#browse-page #featured-hero.has-error .featured-status {
+  width: min(100%, 520px);
+  justify-items: center;
+  padding: 26px 22px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+#browse-page #featured-hero.is-loading .featured-status::before {
+  width: 27px;
+  height: 27px;
+  border: 3px solid rgba(255, 255, 255, 0.18);
+  border-top-color: #ed2630;
+  border-radius: 50%;
+  content: "";
+  animation: featured-loading-spin 850ms linear infinite;
+}
+
+#browse-page #featured-hero.has-error .featured-status::before {
+  display: none;
+}
+
+@keyframes featured-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
 @media (min-width: 1200px) {
   .featured-copy {
     margin-left: clamp(54px, 6vw, 92px);
@@ -3637,6 +3676,9 @@ main {
   .featured-slide,
   .featured-dot {
     transition: none;
+  }
+  #browse-page #featured-hero.is-loading .featured-status::before {
+    animation: none;
   }
 }
 

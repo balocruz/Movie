@@ -338,39 +338,130 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
             }));
     }
 
-    async function getSimilarTitleFallbackRecommendations(text) {
-        const prompt = String(text || "").trim();
-        const match = prompt.match(/\b(?:similar\s+to|like)\s+(.+?)\s*$/i);
-        const asksForTitles = /\b(?:recommend|suggest|find|give|show|what should i watch|what to watch)\b/i.test(prompt);
-        if (!match || !asksForTitles) return [];
+    function normalizeTitleForLookup(value) {
+        return String(value || "")
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+    }
 
-        let query = match[1].replace(/[?.!,]+$/, "").trim();
-        query = query.replace(/\b(?:movies?|films?|shows?|series|tv)\s*$/i, "").trim();
-        const mediaType = /\b(?:series|shows?|tv)\b/i.test(prompt) ? "tv"
-            : /\b(?:movies?|films?)\b/i.test(prompt) ? "movie" : "";
-        const countMatch = prompt.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b/i);
+    function getSimilarityAnchor(prompt) {
+        const match = String(prompt || "").match(/\b(?:similar\s+to|like|in\s+the\s+vein\s+of|along\s+the\s+lines\s+of)\s+(.+?)(?=\s+(?:that|where|which|released|from|after|before|please)\b|[.!?,]|$)/i);
+        const title = match ? match[1].trim() : "";
+        return /^(?:this|that|these|those|it|them|one|another|the\s+(?:first|second|third))$/i.test(title) ? "" : title;
+    }
+
+    function isRecommendationRequest(prompt) {
+        const text = String(prompt || "");
+        return /\b(?:recommend(?:ations?)?|suggest(?:ions?)?|find|give|show|list|name|pick|what should i watch|what to watch|more titles? like)\b/i.test(text)
+            || /\b(?:movies?|films?|shows?|series)\s+(?:like|similar to)\b/i.test(text);
+    }
+
+    function getRecommendationCount(prompt) {
         const numberWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-        const count = Math.min(10, Math.max(1, countMatch ? Number(countMatch[1]) || numberWords[countMatch[1].toLowerCase()] || 5 : 5));
-        if (query.length < 2 || query.length > 80) return [];
+        const match = String(prompt || "").match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?=[\s\S]{0,80}\b(?:recommendations?|movies?|films?|shows?|series|titles?)\b)/i);
+        return match ? Math.min(10, Math.max(1, Number(match[1]) || numberWords[match[1].toLowerCase()] || 5)) : 5;
+    }
 
-        const searchPath = `/search/${mediaType || "multi"}?query=${encodeURIComponent(query)}&language=en-US&page=1&include_adult=false`;
-        const searchData = await apiGet(searchPath);
-        const source = (searchData?.results || []).find((item) => {
-            const type = item.media_type || mediaType;
-            return item?.id && ["movie", "tv"].includes(type) && (!mediaType || type === mediaType);
-        });
+    async function getSimilarTitleFallbackRecommendations(prompt) {
+        const text = String(prompt || "");
+        if (!isRecommendationRequest(text)) return [];
+        const title = getSimilarityAnchor(text);
+        if (!title || title.length > 100) return [];
+
+        const asksTv = /\b(?:tv|television|shows?|series)\b/i.test(text);
+        const asksMovies = /\b(?:movies?|films?)\b/i.test(text);
+        const requestedType = asksTv === asksMovies ? "" : asksTv ? "tv" : "movie";
+        const query = new URLSearchParams({ query: title, language: "en-US", page: "1", include_adult: "false" });
+        const searchType = requestedType || "multi";
+        const search = await apiGet(`/search/${searchType}?${query}`);
+        const normalizedTitle = normalizeTitleForLookup(title);
+        const sources = (search?.results || []).map((item) => ({
+            ...item,
+            media_type: normalizeMediaType(item.media_type) || searchType
+        })).filter((item) => Number.isInteger(Number(item.id))
+            && ["movie", "tv"].includes(item.media_type)
+            && (!requestedType || item.media_type === requestedType)
+            && normalizeTitleForLookup(mediaTitle(item)) === normalizedTitle)
+            .sort((left, right) => Number(right.popularity || 0) - Number(left.popularity || 0));
+        const source = sources[0];
         if (!source) return [];
 
-        const type = source.media_type || mediaType;
-        const related = await apiGet(`/${type}/${Number(source.id)}/similar?language=en-US&page=1`);
+        const related = await apiGet(`/${source.media_type}/${Number(source.id)}/recommendations?language=en-US&page=1`);
+        const seen = new Set([`${source.media_type}:${Number(source.id)}`]);
         return (related?.results || []).filter((item) => Number.isInteger(Number(item?.id)) && Number(item.id) > 0)
-            .slice(0, count)
+            .map((item) => ({ ...item, id: Number(item.id), media_type: source.media_type }))
+            .filter((item) => {
+                const key = `${item.media_type}:${item.id}`;
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            })
+            .slice(0, getRecommendationCount(text))
             .map((item) => ({
                 ...item,
-                id: Number(item.id),
-                media_type: type,
-                reason: `TMDB lists this title among the titles similar to ${mediaTitle(source)}.`
+                reason: `TMDB recommends this ${item.media_type === "tv" ? "series" : "film"} alongside ${mediaTitle(source)}.`
             }));
+    }
+
+    async function resolveLegacyRecommendationCards(recommendations, prompt) {
+        if (!Array.isArray(recommendations) || !recommendations.length) return [];
+        const text = String(prompt || "");
+        const asksTv = /\b(?:tv|television|shows?|series)\b/i.test(text);
+        const asksMovies = /\b(?:movies?|films?)\b/i.test(text);
+        const requestedType = asksTv === asksMovies ? "" : asksTv ? "tv" : "movie";
+        const anchor = normalizeTitleForLookup(getSimilarityAnchor(text));
+        const seen = new Set();
+
+        const resolved = await Promise.all(recommendations.slice(0, 10).map(async (entry) => {
+            try {
+                const title = typeof entry === "string" ? entry.trim() : String(entry?.title || entry?.name || "").trim();
+                if (!title || (anchor && normalizeTitleForLookup(title) === anchor)) return null;
+                const expectedType = normalizeMediaType(entry?.media_type || entry?.mediaType || entry?.type) || requestedType;
+                const searchType = ["movie", "tv"].includes(expectedType) ? expectedType : "multi";
+                const year = String(entry?.year || entry?.release_date?.slice?.(0, 4) || entry?.first_air_date?.slice?.(0, 4) || "");
+                if (year && !/^\d{4}$/.test(year)) return null;
+
+                const params = new URLSearchParams({
+                    query: title,
+                    language: "en-US",
+                    page: "1",
+                    include_adult: "false"
+                });
+                if (year && searchType === "movie") params.set("year", year);
+                if (year && searchType === "tv") params.set("first_air_date_year", year);
+                const data = await apiGet(`/search/${searchType}?${params}`);
+                const expectedTitle = normalizeTitleForLookup(title);
+                const matches = (data?.results || [])
+                    .map((item) => ({
+                        ...item,
+                        media_type: normalizeMediaType(item.media_type) || searchType
+                    }))
+                    .filter((item) => Number.isInteger(Number(item.id))
+                        && ["movie", "tv"].includes(item.media_type)
+                        && (!expectedType || item.media_type === expectedType)
+                        && normalizeTitleForLookup(mediaTitle(item)) === expectedTitle)
+                    .filter((item) => !year || String(item.release_date || item.first_air_date || "").startsWith(year))
+                    .sort((left, right) => Number(right.popularity || 0) - Number(left.popularity || 0));
+                const match = matches[0];
+                if (!match) return null;
+                const key = `${match.media_type}:${match.id}`;
+                if (seen.has(key)) return null;
+                seen.add(key);
+                return {
+                    ...match,
+                    id: Number(match.id),
+                    media_type: match.media_type,
+                    reason: typeof entry?.reason === "string" ? entry.reason : ""
+                };
+            } catch (error) {
+                console.warn("Couldn't verify one of Maya's suggested titles:", error.message);
+                return null;
+            }
+        }));
+
+        return resolved.filter(Boolean);
     }
 
     function buildContextSummary(omittedMessages) {
@@ -918,15 +1009,6 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
         setBusy(true);
 
         try {
-            // Start the fast, catalog-only safety net alongside Maya's request.
-            // If Maya returns no card payload, we can display verified titles
-            // immediately instead of making the user wait for another lookup.
-            const similarFallbackPromise = /\b(?:similar\s+to|like)\b/i.test(message)
-                ? getSimilarTitleFallbackRecommendations(message).catch((fallbackError) => {
-                    console.warn("TMDB similar-title fallback was unavailable:", fallbackError.message);
-                    return [];
-                })
-                : Promise.resolve([]);
             const requestContext = getRequestContext();
             const libraryContext = getMayaLibraryContext(message);
             if (libraryContext) requestContext.libraryContext = libraryContext;
@@ -959,30 +1041,64 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
 
             let reply = result.reply;
             let recommendations = Array.isArray(result.recommendations) ? result.recommendations : [];
-            const hasRenderableRecommendations = recommendations.some((item) =>
+            const isRenderableRecommendation = (item) =>
                 Number.isInteger(Number(item?.id ?? item?.tmdb_id ?? item?.tmdbId))
                 && Number(item?.id ?? item?.tmdb_id ?? item?.tmdbId) > 0
-                && ["movie", "tv"].includes(normalizeMediaType(item?.media_type || item?.mediaType || item?.type))
-            );
-            if (!hasRenderableRecommendations) {
-                recommendations = [];
+                && ["movie", "tv"].includes(normalizeMediaType(item?.media_type || item?.mediaType || item?.type));
+            const verifiedRecommendations = recommendations.filter(isRenderableRecommendation);
+            const legacyRecommendations = recommendations.filter((item) => !isRenderableRecommendation(item));
+            const similarityAnchor = normalizeTitleForLookup(getSimilarityAnchor(message));
+            const seenRecommendationKeys = new Set();
+            recommendations = verifiedRecommendations.filter((item) => {
+                const id = Number(item.id ?? item.tmdb_id ?? item.tmdbId);
+                const mediaType = normalizeMediaType(item.media_type || item.mediaType || item.type);
+                const key = `${mediaType}:${id}`;
+                const isSourceTitle = similarityAnchor
+                    && normalizeTitleForLookup(mediaTitle(item)) === similarityAnchor;
+                if (isSourceTitle || seenRecommendationKeys.has(key)) return false;
+                seenRecommendationKeys.add(key);
+                return true;
+            });
+            if (legacyRecommendations.length) {
                 try {
-                    let fallbackRecommendations = await similarFallbackPromise;
-                    if (fallbackRecommendations.length) {
-                        reply = `${reply}\n\nI found verified TMDB titles to go with those picks.`;
-                    } else {
-                        fallbackRecommendations = await getSimpleGenreFallbackRecommendations(message);
-                        if (fallbackRecommendations.length) {
-                            const fallbackRequest = getSimpleGenreFallbackRequest(message);
-                            reply = `${reply}\n\nI also found verified ${fallbackRequest.genreName} titles in TMDB.`;
+                    const hydrated = await resolveLegacyRecommendationCards(legacyRecommendations, message);
+                    for (const item of hydrated) {
+                        const key = `${item.media_type}:${item.id}`;
+                        if (!seenRecommendationKeys.has(key)) {
+                            recommendations.push(item);
+                            seenRecommendationKeys.add(key);
                         }
                     }
-                    if (fallbackRecommendations.length) {
-                        recommendations = fallbackRecommendations;
+                    if (hydrated.length < legacyRecommendations.length) {
+                        reply += `\n\nI could verify ${recommendations.length} of those titles in TMDB; the verified matches are shown below.`;
+                    }
+                } catch (fallbackError) {
+                    console.warn("Maya's legacy recommendation titles couldn't be verified:", fallbackError.message);
+                }
+            }
+            if (!recommendations.length) {
+                try {
+                    recommendations = await getSimilarTitleFallbackRecommendations(message);
+                    if (recommendations.length) {
+                        reply += `\n\nI added TMDB-verified titles below.`;
+                    }
+                } catch (fallbackError) {
+                    console.warn("Maya's title-based catalogue fallback was unavailable:", fallbackError.message);
+                }
+            }
+            if (!recommendations.length) {
+                try {
+                    recommendations = await getSimpleGenreFallbackRecommendations(message);
+                    if (recommendations.length) {
+                        const fallbackRequest = getSimpleGenreFallbackRequest(message);
+                        reply += `\n\nI also found verified ${fallbackRequest.genreName} titles in TMDB.`;
                     }
                 } catch (fallbackError) {
                     console.warn("Maya's verified catalogue fallback was unavailable:", fallbackError.message);
                 }
+            }
+            if (!recommendations.length && isRecommendationRequest(message) && getSimilarityAnchor(message)) {
+                reply = `I couldn't verify similar titles for ${getSimilarityAnchor(message)} in TMDB just now, so I don't want to show you unverified recommendations. Try again shortly or give me another title to use as a reference.`;
             }
 
             pending.remove();
