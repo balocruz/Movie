@@ -437,11 +437,17 @@ async function handleAndroidBack() {
 
 const nativeApp = window.Capacitor?.Plugins?.App;
 if (nativeApp?.addListener) {
-    nativeApp.addListener("backButton", () => {
-        void handleAndroidBack();
-    }).catch((error) => {
+    try {
+        // Capacitor's native Android bridge returns a handle object synchronously,
+        // while the JS wrapper returns a Promise, so normalize before calling .catch().
+        Promise.resolve(nativeApp.addListener("backButton", () => {
+            void handleAndroidBack();
+        })).catch((error) => {
+            console.warn("MoviesHub couldn't register Android Back navigation:", error);
+        });
+    } catch (error) {
         console.warn("MoviesHub couldn't register Android Back navigation:", error);
-    });
+    }
 }
 
 document.addEventListener("keydown", (event) => {
