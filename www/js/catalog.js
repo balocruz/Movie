@@ -157,10 +157,6 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
         });
         homeSections = sections;
         if ("IntersectionObserver" in window) {
-            const featuredSection = sections[0];
-            if (featuredSection) {
-                enqueueHomeCategory(featuredSection.category, featuredSection.section, requestId);
-            }
             homeObserver = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
                     if (!entry.isIntersecting) return;
@@ -172,7 +168,7 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
                     }
                 });
             }, { rootMargin: "500px 0px", threshold: 0.01 });
-            sections.slice(1).forEach(({ section }) => homeObserver.observe(section));
+            sections.forEach(({ section }) => homeObserver.observe(section));
         } else {
             sections.slice(0, 3).forEach(({ category, section }) => enqueueHomeCategory(category, section, requestId));
         }
