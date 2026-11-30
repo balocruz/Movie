@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Message;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -68,6 +69,7 @@ public class MainActivity extends BridgeActivity {
 
 
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
 
         super.onCreate(savedInstanceState);
 

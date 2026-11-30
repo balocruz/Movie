@@ -132,7 +132,6 @@ catalog = createCatalog({
     minimizePlayer: player.minimize,
     onFeatured: (items) => hero.setMovies(items),
     onFeaturedError: () => hero.showError(),
-    onHomeReady: dismissLoading,
     onHomeStart: () => {
         isHomeFeed = true;
         hero.startLoading();
@@ -412,6 +411,6 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !detailsPage.hidden && !player.isPlaying()) details.close();
 });
 
-window.setTimeout(dismissLoading, 10000);
 catalog.loadHome();
+dismissLoading();
 window.setTimeout(() => void checkForAppUpdate(), 1400);

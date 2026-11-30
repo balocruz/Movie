@@ -15,6 +15,10 @@
         <span class="app-loading-caption">Loading...</span>
         <span class="app-loading-indicator" aria-hidden="true"></span>
     </div>
+    <script>
+        // Keep a broken or delayed app module from trapping the user on startup.
+        window.setTimeout(() => document.getElementById("app-loading")?.remove(), 8000);
+    </script>
     <main id="browse-page">
         <!-- Top Navigation & Search -->
         <header class="app-header">
