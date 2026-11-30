@@ -41,7 +41,9 @@
             }
         };
         window.setTimeout(() => {
-            if (document.getElementById("app-loading")) window.showMoviesHubStartupFailure();
+            if (!window.moviesHubAppInitialized && document.getElementById("app-loading")) {
+                window.showMoviesHubStartupFailure();
+            }
         }, 12000);
     </script>
     <main id="browse-page">
@@ -308,7 +310,9 @@
     </dialog>
 
     <script type="module">
-        import("./js/app.js").catch((error) => {
+        import("./js/app.js").then(() => {
+            window.moviesHubAppInitialized = true;
+        }).catch((error) => {
             console.error("MoviesHub failed to initialize:", error);
             window.showMoviesHubStartupFailure?.();
         });

@@ -30,7 +30,10 @@ const CACHE_TTL_MS = 120_000;
 const STARTUP_CACHE_KEY = "movieshub.home.trendingMovies.v1";
 const STARTUP_CACHE_TTL_MS = 30 * 60 * 1000;
 const TMDB_REQUEST_TIMEOUT_MS = 12_000;
-export const STARTUP_REQUEST_TIMEOUT_MS = 8_000;
+// Keep the first featured request alive until TMDB responds, as in the older
+// startup flow. A short client-side abort was turning slow responses into a
+// false startup failure and a retry loop.
+export const STARTUP_REQUEST_TIMEOUT_MS = 0;
 
 function readStartupCache() {
     try {
@@ -86,14 +89,14 @@ export async function apiGet(pathOrUrl, {
             return startupData;
         }
     }
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    const controller = timeoutMs > 0 ? new AbortController() : null;
+    const timeoutId = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
     const promise = fetch(url, {
         headers: {
             accept: "application/json",
             Authorization: `Bearer ${TMDB_ACCESS_TOKEN}`
         },
-        signal: controller.signal
+        ...(controller ? { signal: controller.signal } : {})
     }).then((response) => {
         if (!response.ok) throw new Error(`TMDB request failed: ${response.status}`);
         return response.json();
@@ -104,7 +107,9 @@ export async function apiGet(pathOrUrl, {
     }).catch((error) => {
         responseCache.delete(url);
         throw error;
-    }).finally(() => window.clearTimeout(timeoutId));
+    }).finally(() => {
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+    });
     responseCache.set(url, { promise, timestamp: Date.now() });
     return promise;
 }
