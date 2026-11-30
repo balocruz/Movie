@@ -9,11 +9,10 @@ const GENRES = new Map([
     [53, "Thriller"], [10752, "War"], [37, "Western"]
 ]);
 
-export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
+export function createFeaturedHero({ root, onPlay, onMoreInfo }) {
     const slidesRoot = root.querySelector("[data-hero-slides]");
     const status = root.querySelector("[data-hero-status]");
     const statusMessage = root.querySelector("[data-hero-status-message]");
-    const retryButton = root.querySelector("[data-hero-retry]");
     const copy = root.querySelector("[data-hero-copy]");
     const title = root.querySelector("[data-hero-title]");
     const meta = root.querySelector("[data-hero-meta]");
@@ -182,8 +181,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         slidesRoot.replaceChildren();
         copy.hidden = true;
         status.hidden = false;
-        statusMessage.textContent = "Featured titles couldn't load.";
-        retryButton.hidden = false;
+        statusMessage.textContent = "Featured titles couldn't load from TMDB.";
     }
 
     function moveBy(amount) {
@@ -196,7 +194,6 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         root.classList.add("is-loading");
         status.hidden = false;
         statusMessage.textContent = "Loading this week's featured titles...";
-        retryButton.hidden = true;
         copy.hidden = true;
         root.hidden = !isVisible;
         syncPageHeroState();
@@ -217,7 +214,6 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
         const movie = movies[activeIndex];
         if (movie) onMoreInfo(movie, movie.media_type);
     });
-    retryButton.addEventListener("click", onRetry);
     root.addEventListener("touchstart", (event) => {
         if (event.target.closest("button")) return;
         const touch = event.changedTouches[0];

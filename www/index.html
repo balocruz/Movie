@@ -18,27 +18,21 @@
         <span class="app-loading-indicator" aria-hidden="true"></span>
     </div>
     <script>
-        // If the app module cannot start, replace the endless hero skeleton with
-        // a visible recovery message and a reload action.
+        // If the app module cannot start, show a clear status instead of an
+        // endless loading placeholder.
         window.showMoviesHubStartupFailure = () => {
             document.getElementById("app-loading")?.remove();
             const hero = document.getElementById("featured-hero");
             const copy = hero?.querySelector("[data-hero-copy]");
             const status = hero?.querySelector("[data-hero-status]");
             const message = hero?.querySelector("[data-hero-status-message]");
-            const retry = hero?.querySelector("[data-hero-retry]");
-            if (!hero || !status || !message || !retry) return;
+            if (!hero || !status || !message) return;
             hero.hidden = false;
             hero.classList.remove("is-loading");
             hero.classList.add("has-error");
             if (copy) copy.hidden = true;
             status.hidden = false;
-            message.textContent = "MoviesHub couldn't start. Tap to try again.";
-            retry.hidden = false;
-            if (retry.dataset.startupRetryBound !== "true") {
-                retry.dataset.startupRetryBound = "true";
-                retry.addEventListener("click", () => window.location.reload());
-            }
+            message.textContent = "MoviesHub couldn't start. Close and reopen the app.";
         };
         window.setTimeout(() => {
             if (!window.moviesHubAppInitialized && document.getElementById("app-loading")) {
@@ -144,7 +138,6 @@
                 </div>
                 <div class="featured-status" data-hero-status role="status" aria-live="polite">
                     <p data-hero-status-message>Loading this week’s featured titles…</p>
-                    <button class="secondary-action" type="button" data-hero-retry hidden>Try again</button>
                 </div>
                 <div class="featured-controls">
                     <div class="featured-carousel-controls" role="group" aria-label="Carousel controls">

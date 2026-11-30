@@ -155,8 +155,7 @@ hero = createFeaturedHero({
     onMoreInfo: (item, type) => {
         hero.setVisible(false);
         details.show(item, type);
-    },
-    onRetry: () => catalog?.loadHome()
+    }
 });
 
 catalog = createCatalog({
@@ -449,5 +448,4 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !detailsPage.hidden && !player.isPlaying()) details.close();
 });
 
-window.setTimeout(dismissLoading, 10_000);
 catalog.loadHome();
