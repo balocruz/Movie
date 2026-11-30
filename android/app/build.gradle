@@ -5,8 +5,13 @@ tasks.register('generateWebConfig', Exec) {
     workingDir projectRoot
     commandLine 'node', 'scripts/generate-web-config.js'
 }
-tasks.named('preBuild').configure {
+tasks.register('copyCapacitorAndroidAssets', Exec) {
     dependsOn tasks.named('generateWebConfig')
+    workingDir projectRoot
+    commandLine 'node', 'node_modules/@capacitor/cli/bin/capacitor', 'copy', 'android'
+}
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('copyCapacitorAndroidAssets')
 }
 
 android {
