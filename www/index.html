@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>MoviesHub</title>
     <meta name="theme-color" content="#101010">
+    <link rel="preconnect" href="https://api.themoviedb.org" crossorigin>
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -17,7 +19,7 @@
     </div>
     <script>
         // Keep a broken or delayed app module from trapping the user on startup.
-        window.setTimeout(() => document.getElementById("app-loading")?.remove(), 8000);
+        window.setTimeout(() => document.getElementById("app-loading")?.remove(), 12000);
     </script>
     <main id="browse-page">
         <!-- Top Navigation & Search -->

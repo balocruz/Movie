@@ -259,7 +259,7 @@ export function createNotifications() {
         }
     }
 
-    async function initialize() {
+    async function initialize({ deferInitialCheck = false } = {}) {
         const capacitor = window.Capacitor;
         const nativePlatform = capacitor?.getPlatform?.();
         plugin = capacitor?.Plugins?.LocalNotifications || null;
@@ -295,13 +295,15 @@ export function createNotifications() {
             console.warn("MoviesHub notification listeners couldn't be registered:", error);
         }
 
-        window.setTimeout(() => {
-            if (!document.hidden) void requestPermissionAndCheck();
-        }, 1400);
+        if (!deferInitialCheck) {
+            window.setTimeout(() => {
+                if (!document.hidden) void requestPermissionAndCheck();
+            }, 1400);
+        }
         window.setInterval(() => {
             if (!document.hidden) void requestPermissionAndCheck();
         }, CHECK_INTERVAL_MS);
     }
 
-    return { initialize };
+    return { initialize, checkNow: requestPermissionAndCheck };
 }

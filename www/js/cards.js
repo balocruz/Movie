@@ -11,9 +11,18 @@ export function createMovieCard(item, { type, historyEntry, onOpen, saved = fals
     const imageCover = document.createElement("span");
     imageCover.className = "image-cover";
     const image = document.createElement("img");
-    image.src = imageUrl(item.poster_path || item.backdrop_path) || "https://via.placeholder.com/500x750?text=No+Image";
     image.alt = titleText;
     image.loading = "lazy";
+    image.decoding = "async";
+    image.fetchPriority = "low";
+    const posterPath = item.poster_path || item.backdrop_path;
+    if (posterPath) {
+        image.srcset = `${imageUrl(posterPath, "w342")} 342w, ${imageUrl(posterPath, "w500")} 500w`;
+        image.sizes = "(max-width: 760px) 42vw, (max-width: 1100px) 180px, 190px";
+        image.src = imageUrl(posterPath, "w500");
+    } else {
+        image.src = "favicon.svg";
+    }
     imageCover.appendChild(image);
 
     const info = document.createElement("span");

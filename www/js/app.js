@@ -1,5 +1,4 @@
 import { createCatalog } from "./catalog.js";
-import { createChat } from "./chat.js";
 import { createDetails } from "./details.js";
 import { createFeaturedHero } from "./hero.js";
 import { createLibrary } from "./library.js";
@@ -34,28 +33,66 @@ let isHomeFeed = true;
 let isSearchMode = false;
 let homeScrollPosition = 0;
 let searchController;
-const chat = createChat({
-    page: chatPage,
-    messages: document.getElementById("chat-messages"),
-    welcome: document.getElementById("chat-welcome"),
-    form: document.getElementById("chat-form"),
-    input: document.getElementById("chat-input"),
-    micButton: document.getElementById("chat-mic"),
-    voiceStatus: document.getElementById("chat-voice-status"),
-    sendButton: document.getElementById("chat-send"),
-    onOpen: (item, type) => {
-        browsePage.classList.remove("chat-mode");
-        chatPage.hidden = true;
-        hero.setVisible(false);
-        details.show(item, type);
-    },
-    onPlay: (item, type) => player.play(item, type)
-});
+let backgroundStartupScheduled = false;
+let chat;
+let chatInitialization;
+
+function ensureChat() {
+    if (chat) return Promise.resolve(chat);
+    if (!chatInitialization) {
+        chatInitialization = import("./chat.js").then(({ createChat }) => {
+            chat = createChat({
+                page: chatPage,
+                messages: document.getElementById("chat-messages"),
+                welcome: document.getElementById("chat-welcome"),
+                form: document.getElementById("chat-form"),
+                input: document.getElementById("chat-input"),
+                micButton: document.getElementById("chat-mic"),
+                voiceStatus: document.getElementById("chat-voice-status"),
+                sendButton: document.getElementById("chat-send"),
+                onOpen: (item, type) => {
+                    browsePage.classList.remove("chat-mode");
+                    chatPage.hidden = true;
+                    hero.setVisible(false);
+                    details.show(item, type);
+                },
+                onPlay: (item, type) => player.play(item, type)
+            });
+            return chat;
+        }).catch((error) => {
+            chatInitialization = null;
+            console.error("MoviesHub couldn't load Maya:", error);
+            return null;
+        });
+    }
+    return chatInitialization;
+}
 
 function dismissLoading() {
-    if (!loadingScreen) return;
+    if (!loadingScreen?.isConnected) return;
     loadingScreen.classList.add("is-dismissed");
     window.setTimeout(() => loadingScreen.remove(), 350);
+}
+
+function scheduleBackgroundStartupTasks() {
+    if (backgroundStartupScheduled) return;
+    backgroundStartupScheduled = true;
+
+    const run = () => {
+        void checkForAppUpdate();
+        void notifications.checkNow();
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(run, { timeout: 5000 });
+    } else {
+        window.setTimeout(run, 1800);
+    }
+}
+
+function handleHomeReady() {
+    dismissLoading();
+    scheduleBackgroundStartupTasks();
 }
 
 function setNavigation(view) {
@@ -132,6 +169,7 @@ catalog = createCatalog({
     minimizePlayer: player.minimize,
     onFeatured: (items) => hero.setMovies(items),
     onFeaturedError: () => hero.showError(),
+    onHomeReady: handleHomeReady,
     onHomeStart: () => {
         isHomeFeed = true;
         hero.startLoading();
@@ -224,7 +262,7 @@ function showView(view) {
     }
     else if (view === "history") library.renderRecent();
     else if (view === "my-list") library.renderMyList();
-    else if (view === "chat") chat.focus();
+    else if (view === "chat") void ensureChat().then((instance) => instance?.focus());
 }
 
 navButtons.forEach((button) => {
@@ -361,7 +399,7 @@ window.addEventListener("movieshub:open-notification-title", (event) => {
     hero.setVisible(false);
     details.show(item, mediaType);
 });
-void notifications.initialize();
+void notifications.initialize({ deferInitialCheck: true });
 
 async function handleAndroidBack() {
     const playerContainer = document.getElementById("player-container");
@@ -411,6 +449,5 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !detailsPage.hidden && !player.isPlaying()) details.close();
 });
 
+window.setTimeout(dismissLoading, 10000);
 catalog.loadHome();
-dismissLoading();
-window.setTimeout(() => void checkForAppUpdate(), 1400);

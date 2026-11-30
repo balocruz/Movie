@@ -27,27 +27,80 @@ export const CATEGORIES = [
 
 const responseCache = new Map();
 const CACHE_TTL_MS = 120_000;
+const STARTUP_CACHE_KEY = "movieshub.home.trendingMovies.v1";
+const STARTUP_CACHE_TTL_MS = 30 * 60 * 1000;
+const TMDB_REQUEST_TIMEOUT_MS = 12_000;
 
-export async function apiGet(pathOrUrl) {
+function readStartupCache() {
+    try {
+        const entry = JSON.parse(localStorage.getItem(STARTUP_CACHE_KEY) || "null");
+        if (!entry || Date.now() - Number(entry.timestamp) > STARTUP_CACHE_TTL_MS
+            || !Array.isArray(entry.data?.results)) return null;
+        return entry.data;
+    } catch {
+        return null;
+    }
+}
+
+export function hasStartupCache() {
+    return Boolean(readStartupCache());
+}
+
+function writeStartupCache(data) {
+    if (!Array.isArray(data?.results)) return;
+    const fields = [
+        "id", "title", "name", "original_title", "release_date", "first_air_date",
+        "vote_average", "poster_path", "backdrop_path", "genre_ids", "overview", "popularity"
+    ];
+    const compact = {
+        page: data.page,
+        total_pages: data.total_pages,
+        results: data.results.map((item) => {
+            const compactItem = {};
+            fields.forEach((field) => {
+                if (typeof item?.[field] !== "undefined") compactItem[field] = item[field];
+            });
+            return compactItem;
+        })
+    };
+    try {
+        localStorage.setItem(STARTUP_CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data: compact }));
+    } catch {
+        // Storage can be unavailable or full; normal network loading still works.
+    }
+}
+
+export async function apiGet(pathOrUrl, { cacheForStartup = false } = {}) {
     const url = pathOrUrl.startsWith("http") ? pathOrUrl : `${API_ROOT}${pathOrUrl}`;
     const cached = responseCache.get(url);
     if (cached?.data && Date.now() - cached.timestamp < CACHE_TTL_MS) return cached.data;
     if (cached?.promise) return cached.promise;
+    if (cacheForStartup) {
+        const startupData = readStartupCache();
+        if (startupData) {
+            responseCache.set(url, { data: startupData, timestamp: Date.now() });
+            return startupData;
+        }
+    }
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), TMDB_REQUEST_TIMEOUT_MS);
     const promise = fetch(url, {
         headers: {
             accept: "application/json",
             Authorization: `Bearer ${TMDB_ACCESS_TOKEN}`
-        }
+        },
+        signal: controller.signal
     }).then((response) => {
         if (!response.ok) throw new Error(`TMDB request failed: ${response.status}`);
         return response.json();
     }).then((data) => {
         responseCache.set(url, { data, timestamp: Date.now() });
+        if (cacheForStartup) writeStartupCache(data);
         return data;
     }).catch((error) => {
         responseCache.delete(url);
         throw error;
-    });
+    }).finally(() => window.clearTimeout(timeoutId));
     responseCache.set(url, { promise, timestamp: Date.now() });
     return promise;
 }
@@ -58,6 +111,10 @@ export function getYear(dateString) {
 
 export function imageUrl(path, size = "w500") {
     return path ? `https://image.tmdb.org/t/p/${size}${path}` : "";
+}
+
+export function backdropImageSize() {
+    return window.matchMedia?.("(max-width: 760px)").matches ? "w780" : "w1280";
 }
 
 export function mediaTitle(item) {

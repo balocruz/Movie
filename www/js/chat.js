@@ -221,9 +221,10 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
 
             if (recommendation.poster_path) {
                 const image = document.createElement("img");
-                image.src = imageUrl(recommendation.poster_path, "w342");
                 image.alt = `Poster for ${mediaTitle(recommendation)}`;
                 image.loading = "lazy";
+                image.decoding = "async";
+                image.src = imageUrl(recommendation.poster_path, "w342");
                 poster.replaceChildren(image);
             } else {
                 poster.classList.add("chat-movie-poster-missing");

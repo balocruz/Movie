@@ -125,7 +125,9 @@ export async function checkForAppUpdate() {
 
         const version = release.tag_name.replace(/^v/i, "");
         document.getElementById("app-update-version").textContent = `Version ${version}`;
-        document.getElementById("app-update-download").href = UPDATE_DOWNLOAD_URL;
+        const updateUrl = new URL(UPDATE_DOWNLOAD_URL);
+        updateUrl.searchParams.set("version", release.tag_name);
+        document.getElementById("app-update-download").href = updateUrl.toString();
         document.getElementById("app-update-notes").replaceChildren();
         appendReleaseNotes(document.getElementById("app-update-notes"), release.body);
 

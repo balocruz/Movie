@@ -1,4 +1,4 @@
-import { apiGet, getYear, imageUrl, mediaTitle } from "./api.js";
+import { apiGet, backdropImageSize, getYear, imageUrl, mediaTitle } from "./api.js";
 import { createMovieCard } from "./cards.js";
 import { isInMyList, toggleMyList } from "./storage.js";
 
@@ -79,21 +79,22 @@ export function createDetails({ page, browseContent, onBack, onShow, onPlay, onL
         hero.classList.remove("details-no-art");
         const backdropPath = item.backdrop_path;
         const posterPath = item.poster_path;
+        const imageSize = backdropImageSize();
         backdrop.hidden = !backdropPath && !posterPath;
         backdrop.loading = "eager";
         backdrop.fetchPriority = "high";
         if (!backdropPath && !posterPath) hero.classList.add("details-no-art");
         backdrop.dataset.fallbackUsed = "false";
         backdrop.onerror = () => {
-            if (posterPath && !backdrop.dataset.fallbackUsed && backdrop.src !== imageUrl(posterPath, "w1280")) {
+            if (posterPath && !backdrop.dataset.fallbackUsed && backdrop.src !== imageUrl(posterPath, imageSize)) {
                 backdrop.dataset.fallbackUsed = "true";
-                backdrop.src = imageUrl(posterPath, "w1280");
+                backdrop.src = imageUrl(posterPath, imageSize);
                 return;
             }
             backdrop.hidden = true;
             hero.classList.add("details-no-art");
         };
-        backdrop.src = imageUrl(backdropPath || posterPath, "w1280");
+        backdrop.src = imageUrl(backdropPath || posterPath, imageSize);
     }
 
     function renderPeople(container, people, kind) {
@@ -105,10 +106,10 @@ export function createDetails({ page, browseContent, onBack, onShow, onPlay, onL
             portrait.className = "details-person-portrait";
             if (person.profile_path) {
                 const image = document.createElement("img");
-                image.src = imageUrl(person.profile_path, "w185");
                 image.alt = "";
                 image.loading = "lazy";
                 image.decoding = "async";
+                image.src = imageUrl(person.profile_path, "w185");
                 image.onerror = () => {
                     image.hidden = true;
                     portrait.classList.add("is-missing");
@@ -194,10 +195,10 @@ export function createDetails({ page, browseContent, onBack, onShow, onPlay, onL
                 artwork.className = "details-episode-art";
                 if (episode.still_path) {
                     const image = document.createElement("img");
-                    image.src = imageUrl(episode.still_path, "w300");
                     image.alt = "";
                     image.loading = "lazy";
                     image.decoding = "async";
+                    image.src = imageUrl(episode.still_path, "w300");
                     image.onerror = () => { image.hidden = true; artwork.classList.add("is-missing"); };
                     artwork.appendChild(image);
                 } else {

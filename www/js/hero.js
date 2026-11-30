@@ -1,4 +1,4 @@
-import { getYear, imageUrl, mediaTitle } from "./api.js";
+import { backdropImageSize, getYear, imageUrl, mediaTitle } from "./api.js";
 
 const AUTOPLAY_DELAY = 8000;
 const GENRES = new Map([
@@ -63,7 +63,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
     }
 
     function slideSource(movie) {
-        return imageUrl(movie.backdrop_path || movie.poster_path, "w1280");
+        return imageUrl(movie.backdrop_path || movie.poster_path, backdropImageSize());
     }
 
     function activate(index, { restartTimer = true } = {}) {
@@ -79,7 +79,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
             if (active || layerIndex === (activeIndex + 1) % movies.length) {
                 if (!image.getAttribute("src")) image.src = slideSource(movies[layerIndex]);
                 image.loading = active ? "eager" : "lazy";
-                image.fetchPriority = active ? "high" : "auto";
+                image.fetchPriority = active ? "high" : "low";
             }
         });
 
@@ -144,7 +144,7 @@ export function createFeaturedHero({ root, onPlay, onMoreInfo, onRetry }) {
             image.addEventListener("error", () => {
                 if (movie.poster_path && !image.dataset.fallbackUsed) {
                     image.dataset.fallbackUsed = "true";
-                    image.src = imageUrl(movie.poster_path, "w780");
+                    image.src = imageUrl(movie.poster_path, "w500");
                 } else {
                     layer.classList.add("no-artwork");
                 }
