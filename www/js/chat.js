@@ -22,7 +22,9 @@ const SIMPLE_DISCOVERY_GENRES = [
 function getGeminiFunctionUrl() {
     const isNativeOrigin = window.location.protocol === "capacitor:"
         || (window.location.protocol === "https:" && window.location.hostname === "localhost");
-    return isNativeOrigin ? GEMINI_NATIVE_FUNCTION_URL : GEMINI_FUNCTION_URL;
+    const isDesktopOrigin = window.location.protocol === "tauri:"
+        || window.location.hostname === "tauri.localhost";
+    return isNativeOrigin || isDesktopOrigin ? GEMINI_NATIVE_FUNCTION_URL : GEMINI_FUNCTION_URL;
 }
 
 export function createChat({ page, messages, welcome, form, input, micButton, voiceStatus, sendButton, onOpen, onPlay }) {

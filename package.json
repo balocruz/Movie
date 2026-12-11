@@ -4,14 +4,16 @@
   "description": "",
   "main": "script.js",
   "scripts": {
-    "build:config": "node scripts/generate-web-config.js"
+    "build:config": "node scripts/generate-web-config.js",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@capacitor-community/speech-recognition": "^7.0.1",
+    "@capacitor-community/speech-recognition": "^8.0.0",
     "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "^8.5.2",
     "@capacitor/app": "^8.1.2",
@@ -20,5 +22,8 @@
     "@capacitor/core": "^8.5.2",
     "@capacitor/local-notifications": "^8.0.0",
     "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
   }
 }

@@ -17,6 +17,38 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
     let activeHomeLoads = 0;
     let homeQueue = [];
     let homeSections = [];
+    const failedRowRetries = new Map();
+    let sharedRetryContainer = null;
+
+    function clearFailedRowRetries() {
+        failedRowRetries.clear();
+        sharedRetryContainer?.remove();
+        sharedRetryContainer = null;
+    }
+
+    function updateSharedRetryControl() {
+        if (!failedRowRetries.size) {
+            sharedRetryContainer?.remove();
+            sharedRetryContainer = null;
+            return;
+        }
+        if (!sharedRetryContainer) {
+            const retryContainer = document.createElement("div");
+            retryContainer.className = "catalog-retry-container";
+            const retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "catalog-retry";
+            retry.textContent = "Try again";
+            retry.addEventListener("click", () => {
+                const retries = [...failedRowRetries.values()];
+                clearFailedRowRetries();
+                retries.forEach((retryRow) => retryRow());
+            });
+            retryContainer.appendChild(retry);
+            sharedRetryContainer = retryContainer;
+        }
+        if (sharedRetryContainer.parentElement !== container) container.appendChild(sharedRetryContainer);
+    }
 
     function createSection(category) {
         const section = document.createElement("section");
@@ -82,14 +114,13 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
             const message = document.createElement("p");
             message.className = "catalog-inline-state";
             message.textContent = "This row couldn't load.";
-            const retry = document.createElement("button");
-            retry.type = "button";
-            retry.className = "catalog-retry";
-            retry.textContent = "Try again";
-            retry.addEventListener("click", () => enqueueHomeCategory(category, section, requestId));
-            row.replaceChildren(message, retry);
+            row.replaceChildren(message);
+            failedRowRetries.set(section, () => enqueueHomeCategory(category, section, requestId));
+            updateSharedRetryControl();
             console.warn(`Failed loading ${category.title}:`, error);
         } else {
+            failedRowRetries.delete(section);
+            updateSharedRetryControl();
             section.dataset.loaded = "true";
             const items = data?.results || [];
             if (category.featured) onFeatured?.(items);
@@ -121,6 +152,8 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
 
     function enqueueHomeCategory(category, section, requestId) {
         if (requestId !== catalogRequestId || section.dataset.loaded === "true" || section.dataset.loading === "true") return;
+        failedRowRetries.delete(section);
+        updateSharedRetryControl();
         section.dataset.loading = "true";
         section.classList.add("is-loading");
         homeQueue.push({ category, section, requestId });
@@ -138,6 +171,7 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
         homeObserver?.disconnect();
         homeObserver = null;
         homeSections = [];
+        clearFailedRowRetries();
         onHomeStart?.();
         container.replaceChildren();
         if (!navigator.onLine && !hasStartupCache()) {
@@ -231,6 +265,8 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
         });
 
         async function loadGenreRow(category, section, row) {
+            failedRowRetries.delete(section);
+            updateSharedRetryControl();
             section.classList.add("is-loading");
             const message = document.createElement("p");
             message.className = "catalog-inline-state";
@@ -242,6 +278,8 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
                 const items = data?.results || [];
                 section.classList.remove("is-loading");
                 section.dataset.loaded = "true";
+                failedRowRetries.delete(section);
+                updateSharedRetryControl();
                 renderItems(row, items, category);
                 return items.length > 0;
             } catch (error) {
@@ -249,16 +287,14 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
                 section.classList.remove("is-loading");
                 console.warn(`Failed loading ${category.title}:`, error);
                 message.textContent = "This row couldn't load.";
-                const retry = document.createElement("button");
-                retry.type = "button";
-                retry.className = "catalog-retry";
-                retry.textContent = "Try again";
-                retry.addEventListener("click", () => loadGenreRow(category, section, row));
-                row.replaceChildren(message, retry);
+                row.replaceChildren(message);
+                failedRowRetries.set(section, () => loadGenreRow(category, section, row));
+                updateSharedRetryControl();
                 return null;
             }
         }
 
+        clearFailedRowRetries();
         try {
             const results = await Promise.all(rows.map(({ category, section, row }) =>
                 loadGenreRow(category, section, row)
@@ -274,6 +310,7 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
 
     function showResults(title, items, emptyMessage = "No titles found.") {
         catalogRequestId++;
+        clearFailedRowRetries();
         currentGenre = null;
         homeObserver?.disconnect();
         homeSections = [];
@@ -294,6 +331,7 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
     }
 
     function showMessage(message, loading = false) {
+        clearFailedRowRetries();
         const status = document.createElement("p");
         status.className = loading ? "state-message is-loading" : "state-message";
         status.textContent = message;
@@ -302,6 +340,7 @@ export function createCatalog({ container, onOpen, isPlaying, minimizePlayer, on
 
     async function showExpanded(category) {
         const requestId = ++catalogRequestId;
+        clearFailedRowRetries();
         homeObserver?.disconnect();
         homeQueue = [];
         homeSections = [];

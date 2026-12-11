@@ -123,6 +123,8 @@ function getAllowedOrigins() {
         process.env.DEPLOY_PRIME_URL,
         "http://localhost",
         "https://localhost",
+        "http://tauri.localhost",
+        "tauri://localhost",
         "capacitor://localhost"
     ].filter(Boolean));
 }

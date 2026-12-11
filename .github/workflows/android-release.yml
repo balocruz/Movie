@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-release
+  group: movieshub-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

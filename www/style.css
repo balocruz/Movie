@@ -5325,6 +5325,13 @@ main#browse-page {
   font-size: 0.88rem;
 }
 
+#categories-container > .catalog-retry-container,
+#genre-categories-container > .catalog-retry-container {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0;
+}
+
 #categories-container .catalog-retry,
 #genre-categories-container .catalog-retry {
   align-self: center;

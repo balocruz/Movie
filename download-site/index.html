@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0c0e">
-  <meta name="description" content="Search films and series, save titles to My List, and get the latest MoviesHub APK for Android.">
-  <title>MoviesHub for Android</title>
+  <meta name="description" content="Find MoviesHub downloads for Android, Windows, macOS and Linux, with platform availability and installation instructions.">
+  <title>MoviesHub downloads</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
@@ -18,11 +18,11 @@
         <span>Movies<span class="brand-accent">Hub</span></span>
       </a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a href="#whats-new">What's new</a>
-        <a href="#versions">Previous versions</a>
-        <a href="#install">How to install</a>
+        <a href="#platforms">Downloads</a>
+        <a href="#versions">Android versions</a>
+        <a href="#install">Android install</a>
       </nav>
-      <a class="nav-download" href="#download">Download APK</a>
+      <a class="nav-download" href="#download">Get MoviesHub</a>
     </div>
   </header>
 
@@ -31,19 +31,19 @@
       <div class="hero-backdrop" aria-hidden="true"></div>
       <div class="hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-line"></span> MOVIESHUB FOR ANDROID</p>
+          <p class="eyebrow"><span class="eyebrow-line"></span> <span id="platform-eyebrow">MOVIESHUB DOWNLOADS</span></p>
           <h1 id="hero-title">Find your next<br><span>great watch.</span></h1>
           <p class="hero-description">Browse films and series by title or genre, save the ones that catch your eye, and ask Maya when you’re not sure what to watch.</p>
           <div class="hero-actions">
-            <a id="download" class="button button-primary" href="#versions" aria-disabled="true">
-              <span id="download-label">Checking for the latest version…</span>
+            <a id="download" class="button button-primary" href="#platforms" aria-disabled="true">
+              <span id="download-label">Checking available downloads…</span>
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5v10m0 0 4-4m-4 4-4-4M3 14v2.5h14V14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <a class="button button-secondary" href="#install">How to install</a>
+            <a class="button button-secondary" href="#platforms">All platforms</a>
           </div>
           <div class="hero-release" aria-live="polite">
-            <span class="release-status"><span class="status-dot"></span><span id="version">Latest Android version</span></span>
-            <span id="release-meta" class="release-meta">Checking for the latest APK…</span>
+            <span class="release-status"><span class="status-dot"></span><span id="version">Checking platform availability</span></span>
+            <span id="release-meta" class="release-meta">Looking for available downloads…</span>
           </div>
         </div>
       </div>
@@ -75,6 +75,17 @@
           <a class="release-link" href="#download" aria-label="Download the latest release">Get this version</a>
         </article>
       </div>
+    </section>
+
+    <section class="platforms-section page-shell" id="platforms" aria-labelledby="platforms-heading">
+      <div class="section-heading">
+        <div><p class="section-kicker">CHOOSE YOUR DEVICE</p><h2 id="platforms-heading">Get MoviesHub</h2></div>
+        <span id="device-summary" class="section-date">Select a platform to see its download</span>
+      </div>
+      <div id="platform-list" class="platform-list" aria-live="polite">
+        <p class="quiet-message">Checking published releases…</p>
+      </div>
+      <p class="platform-release-note">Downloads appear here only after a compatible installer has been published. Desktop and Android release links are read from the MoviesHub GitHub Releases.</p>
     </section>
 
     <section class="versions-section page-shell" id="versions" aria-labelledby="versions-heading">

@@ -1,0 +1,6 @@
+{
+  "identifier": "main-capability",
+  "description": "MoviesHub's local desktop window; no native plugin permissions are required.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
