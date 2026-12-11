@@ -184,6 +184,11 @@ jobs:
           TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
 
       - name: Build desktop installers
+        if: runner.os != 'macOS' || steps.apple-signing.outputs.configured == 'false'
+        run: npm run desktop:build -- --bundles "${{ matrix.bundles }}" ${{ matrix.target_args }}
+
+      - name: Build signed macOS installers
+        if: runner.os == 'macOS' && steps.apple-signing.outputs.configured == 'true'
         run: npm run desktop:build -- --bundles "${{ matrix.bundles }}" ${{ matrix.target_args }}
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
