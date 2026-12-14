@@ -1,7 +1,7 @@
 [build]
-command = ""
+command = "npm run security:scan -- download-site"
 publish = "download-site"
-ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- download-site netlify/download-site-functions"
+ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- download-site netlify/download-site-functions scripts/check-public-secrets.js package.json"
 
 [functions]
 directory = "netlify/download-site-functions"

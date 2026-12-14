@@ -5,8 +5,10 @@
   "main": "script.js",
   "scripts": {
     "build:config": "node scripts/generate-web-config.js",
+    "security:scan": "node scripts/check-public-secrets.js",
     "desktop:dev": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
@@ -20,10 +22,14 @@
     "@capacitor/app-launcher": "^8.0.1",
     "@capacitor/cli": "^8.5.2",
     "@capacitor/core": "^8.5.2",
-    "@capacitor/local-notifications": "^8.0.0",
-    "dotenv": "^18.0.10"
+    "@capacitor/local-notifications": "^8.0.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "8.0.2"
+    }
   }
 }

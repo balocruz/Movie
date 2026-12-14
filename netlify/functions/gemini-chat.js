@@ -1,4 +1,5 @@
 const { createHash } = require("node:crypto");
+const { getCorsHeaders } = require("./utils/cors");
 const GEMINI_API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models";
 const GEMINI_PRIMARY_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_OVERLOAD_FALLBACK_MODEL = "gemini-3.6-flash";
@@ -111,48 +112,6 @@ const TV_GENRES = {
     "science fiction": 10765, "sci fi": 10765, "sci-fi": 10765,
     soap: 10766, talk: 10767, "war & politics": 10768, western: 37
 };
-
-function getAllowedOrigins() {
-    const configuredOrigins = (process.env.GEMINI_ALLOWED_ORIGINS || "")
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter(Boolean);
-    return new Set([
-        ...configuredOrigins,
-        process.env.URL,
-        process.env.DEPLOY_PRIME_URL,
-        "http://localhost",
-        "https://localhost",
-        "http://tauri.localhost",
-        "tauri://localhost",
-        "capacitor://localhost"
-    ].filter(Boolean));
-}
-
-function isRequestOrigin(origin, headers) {
-    if (!origin) return false;
-    try {
-        const originHost = new URL(origin).host.toLowerCase();
-        const forwardedHost = headers["x-forwarded-host"] || headers["X-Forwarded-Host"];
-        const requestHost = forwardedHost || headers.host || headers.Host || "";
-        return requestHost.split(",").some((host) => host.trim().toLowerCase() === originHost);
-    } catch {
-        return false;
-    }
-}
-
-function getCorsHeaders(origin, requestHeaders = {}) {
-    if (!origin) return {};
-    const allowedOrigins = getAllowedOrigins();
-    if (!allowedOrigins.has(origin) && !isRequestOrigin(origin, requestHeaders)) return null;
-    return {
-        "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-        "Access-Control-Max-Age": "86400",
-        Vary: "Origin"
-    };
-}
 
 function respond(statusCode, body, corsHeaders = {}) {
     return {

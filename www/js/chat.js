@@ -1111,7 +1111,7 @@ export function createChat({ page, messages, welcome, form, input, micButton, vo
             pending.remove();
             history.pop();
             const connectionError = error.name === "TypeError"
-                ? "Maya couldn't connect. Check your connection and try again."
+                ? "Maya couldn't reach the chat service. This may be a service or network issue."
                 : error.message || "Maya couldn't answer that just now. Please try again.";
             console.error("Maya request failed:", error.message);
             const errorBubble = appendMessage(connectionError, "assistant", [], "chat-message-error");

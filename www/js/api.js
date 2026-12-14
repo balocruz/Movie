@@ -1,5 +1,6 @@
-import { TMDB_ACCESS_TOKEN } from "./config.js";
+import { TMDB_FUNCTION_URL, TMDB_NATIVE_FUNCTION_URL } from "./config.js";
 const API_ROOT = "https://api.themoviedb.org/3";
+const API_ORIGIN = "https://api.themoviedb.org";
 
 export const CATEGORIES = [
     { title: "Trending Movies", url: `${API_ROOT}/trending/movie/week`, type: "movie", featured: true },
@@ -34,6 +35,26 @@ const TMDB_REQUEST_TIMEOUT_MS = 12_000;
 // startup flow. A short client-side abort was turning slow responses into a
 // false startup failure and a retry loop.
 export const STARTUP_REQUEST_TIMEOUT_MS = 0;
+
+function getTMDBFunctionUrl(pathOrUrl) {
+    const apiUrl = pathOrUrl.startsWith("http")
+        ? new URL(pathOrUrl)
+        : new URL(pathOrUrl.replace(/^\/+/, ""), `${API_ROOT}/`);
+    if (apiUrl.origin !== API_ORIGIN || !apiUrl.pathname.startsWith("/3/") || apiUrl.hash) {
+        throw new Error("TMDB requests must use an allowed API v3 endpoint.");
+    }
+
+    const isNativeOrigin = window.location.protocol === "capacitor:"
+        || (window.location.protocol === "https:" && window.location.hostname === "localhost");
+    const isDesktopOrigin = window.location.protocol === "tauri:"
+        || window.location.hostname === "tauri.localhost";
+    const functionUrl = new URL(
+        isNativeOrigin || isDesktopOrigin ? TMDB_NATIVE_FUNCTION_URL : TMDB_FUNCTION_URL,
+        window.location.href
+    );
+    functionUrl.searchParams.set("path", `${apiUrl.pathname.slice("/3/".length)}${apiUrl.search}`);
+    return functionUrl.href;
+}
 
 function readStartupCache() {
     try {
@@ -78,7 +99,7 @@ export async function apiGet(pathOrUrl, {
     cacheForStartup = false,
     timeoutMs = TMDB_REQUEST_TIMEOUT_MS
 } = {}) {
-    const url = pathOrUrl.startsWith("http") ? pathOrUrl : `${API_ROOT}${pathOrUrl}`;
+    const url = getTMDBFunctionUrl(pathOrUrl);
     const cached = responseCache.get(url);
     if (cached?.data && Date.now() - cached.timestamp < CACHE_TTL_MS) return cached.data;
     if (cached?.promise) return cached.promise;
@@ -92,10 +113,7 @@ export async function apiGet(pathOrUrl, {
     const controller = timeoutMs > 0 ? new AbortController() : null;
     const timeoutId = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
     const promise = fetch(url, {
-        headers: {
-            accept: "application/json",
-            Authorization: `Bearer ${TMDB_ACCESS_TOKEN}`
-        },
+        headers: { accept: "application/json" },
         ...(controller ? { signal: controller.signal } : {})
     }).then((response) => {
         if (!response.ok) throw new Error(`TMDB request failed: ${response.status}`);

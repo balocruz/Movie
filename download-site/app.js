@@ -15,7 +15,7 @@ const platformDefinitions = [
     name: 'Windows',
     cardTitle: 'Windows',
     fileTypes: [{ extension: '.exe', label: 'Windows setup (.exe)' }, { extension: '.msi', label: 'Windows installer (.msi)' }],
-    instructions: 'Download and open the setup file, then follow the installer prompts.',
+    instructions: 'Download the installer only from the official MoviesHub release. Check its publisher and signature before running it.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4.1 10.8 2.9v8.4H2V4.1Zm10.2-1.4L22 1.3v10h-9.8V2.7ZM2 12.8h8.8v8.4L2 19.9v-7.1Zm10.2 0H22v10l-9.8-1.4v-8.6Z"/></svg>'
   },
   {
@@ -31,7 +31,7 @@ const platformDefinitions = [
     name: 'Linux',
     cardTitle: 'Linux',
     fileTypes: [{ extension: '.appimage', label: 'Linux AppImage' }, { extension: '.deb', label: 'Debian / Ubuntu package (.deb)' }, { extension: '.rpm', label: 'Fedora / RPM package (.rpm)' }],
-    instructions: 'Choose the package for your distribution. AppImages may need executable permission before they can run.',
+    instructions: 'Choose the package for your distribution and compare its SHA-256 digest on GitHub before installing.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a5 5 0 0 0-5 5v4.1l-2.5 3.1a2.1 2.1 0 0 0 1.6 3.4h.7a5.4 5.4 0 0 0 10.4 0h.7a2.1 2.1 0 0 0 1.6-3.4L17 11.3V7.2a5 5 0 0 0-5-5Zm-2 5.4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm4 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm-3.2 4.2h2.4l1.2 1.7h-4.8l1.2-1.7Zm1.2 7.1a3 3 0 0 1-2.9-2.2h5.8a3 3 0 0 1-2.9 2.2Z"/></svg>'
   },
   {
@@ -39,7 +39,7 @@ const platformDefinitions = [
     name: 'Android',
     cardTitle: 'Android',
     fileTypes: [{ extension: '.apk', label: 'Android APK' }],
-    instructions: 'Download the APK, allow your browser to install apps when Android asks, then open MoviesHub.',
+    instructions: 'This is a sideloaded APK. Install only from the official MoviesHub release; cancel if Android or Play Protect reports a threat.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.1 3.4 5.6 1.2a.5.5 0 0 1 .8-.5l1.7 2.5a9.1 9.1 0 0 1 7.8 0l1.7-2.5a.5.5 0 0 1 .8.5l-1.5 2.2a8.6 8.6 0 0 1 4.1 7.2H3a8.6 8.6 0 0 1 4.1-7.2ZM7 8.1a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Zm10 0a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8ZM3 12h18v7a2 2 0 0 1-2 2h-1v1.5a1 1 0 0 1-2 0V21H8v1.5a1 1 0 0 1-2 0V21H5a2 2 0 0 1-2-2v-7Z"/></svg>'
   },
   {
@@ -110,12 +110,19 @@ function renderPlatformCards(releases) {
     const version = release?.tag_name.replace(/^v/i, '');
     const unsignedMacFiles = files.filter(({ asset }) => asset.name.toLowerCase().includes('unsigned-not-notarized'));
     const signedMacFiles = files.filter(({ asset }) => asset.name.toLowerCase().includes('signed-notarized'));
+    const unsignedWindowsFiles = files.filter(({ asset }) => asset.name.toLowerCase().includes('-unsigned.'));
+    const signedWindowsFiles = files.filter(({ asset }) => asset.name.toLowerCase().includes('-signed.'));
+    const unsignedLinuxFiles = files.filter(({ asset }) => asset.name.toLowerCase().includes('-unsigned.'));
     const macSigningStatus = unsignedMacFiles.length ? ' · unsigned / not notarized'
       : signedMacFiles.length ? ' · signed and notarized'
         : '';
+    const windowsSigningStatus = unsignedWindowsFiles.length ? ' · unsigned'
+      : signedWindowsFiles.length ? ' · Authenticode verified'
+        : ' · signature unverified';
+    const linuxSigningStatus = unsignedLinuxFiles.length ? ' · unsigned' : ' · signing status unverified';
     const status = platform.id === 'ios'
       ? 'No native iOS app published'
-      : release ? `Available · v${escapeHTML(version)}${platform.id === 'macos' && files.length ? macSigningStatus || ' · signing status unverified' : ''}` : 'Planned · no installer published yet';
+      : release ? `Available · v${escapeHTML(version)}${platform.id === 'macos' && files.length ? macSigningStatus || ' · signing status unverified' : platform.id === 'windows' && files.length ? windowsSigningStatus : platform.id === 'linux' && files.length ? linuxSigningStatus : ''}` : 'Planned · no installer published yet';
     const downloads = files.length
       ? `<div class="platform-downloads">${files.map(({ asset, fileType }) => `<a href="${escapeHTML(asset.browser_download_url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(fileType.label)} · ${formatSize(asset.size)}</a>`).join('')}</div>`
       : platform.id === 'ios'
@@ -128,12 +135,30 @@ function renderPlatformCards(releases) {
           ? ''
           : '<p class="platform-warning">This macOS installer’s signing and notarization status could not be verified. Do not assume it is ready for public distribution.</p>'
       : '';
+    const windowsWarning = platform.id === 'windows' && files.length
+      ? unsignedWindowsFiles.length
+        ? '<p class="platform-warning">These Windows installers are unsigned. The publisher cannot be verified; do not bypass SmartScreen or antivirus warnings.</p>'
+        : signedWindowsFiles.length
+          ? ''
+          : '<p class="platform-warning">The Windows publisher signature is unverified. Do not assume this installer is trusted.</p>'
+      : '';
+    const linuxWarning = platform.id === 'linux' && files.length
+      ? unsignedLinuxFiles.length
+        ? '<p class="platform-warning">These Linux packages are unsigned. Compare the SHA-256 digest on GitHub before installing.</p>'
+        : '<p class="platform-warning">Linux package signing status is unverified. Compare the SHA-256 digest on GitHub before installing.</p>'
+      : '';
+    const androidWarning = platform.id === 'android' && files.length
+      ? '<p class="platform-warning">Sideloading can trigger Android security prompts. Do not bypass a Play Protect malware warning.</p>'
+      : '';
     return `<article class="platform-card${release ? ' is-available' : ''}${isRecommended ? ' is-recommended' : ''}${isSelected ? ' is-selected' : ''}" data-platform="${platform.id}">
       <div class="platform-card-heading"><span class="platform-icon">${platform.icon}</span><h3>${escapeHTML(platform.cardTitle)}</h3>${isRecommended ? '<span class="platform-recommended-label">RECOMMENDED</span>' : ''}</div>
       <span class="platform-status">${status}${version ? ` <span class="platform-version">· ${escapeHTML(release.published_at ? dateFormat.format(new Date(release.published_at)) : 'release date unavailable')}</span>` : ''}</span>
       <p class="platform-details">${escapeHTML(platform.instructions)}</p>
       ${downloads}
       ${macWarning}
+      ${windowsWarning}
+      ${linuxWarning}
+      ${androidWarning}
       <button class="platform-select" type="button" data-platform-select="${platform.id}" aria-pressed="${isSelected}">${isSelected ? 'Selected' : 'Choose this platform'}</button>
     </article>`;
   }).join('');
