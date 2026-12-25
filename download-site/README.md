@@ -6,7 +6,7 @@ This is the public MoviesHub download page. It is a small vanilla HTML, CSS, and
 
 This repository contains two separate Netlify sites. Keep both sites' **Base directory** set to the repository root (blank in Netlify). The root `netlify.toml` publishes the main app from `www/`; this site's config publishes `download-site/` and places its release lookup function outside the public files.
 
-For the main app Netlify site, leave **Package directory** blank. For the APK site, set **Package directory** to `download-site`. Keep `GEMINI_API_KEY` and `TMDB_ACCESS_TOKEN` as runtime environment variables on the main app's Netlify Functions; neither is embedded into the client bundle.
+The root `netlify.toml` explicitly anchors the main app's base directory to the repository root, publishes `www/`, and deploys `netlify/functions/`. This overrides an incorrect UI base-directory value such as `www`, which would make Netlify look for `www/www` and `www/netlify/functions`. Leave **Package directory** blank for the main app. For the APK site, use the repository root as the base and set **Package directory** to `download-site`. Keep `GEMINI_API_KEY` and `TMDB_ACCESS_TOKEN` as runtime environment variables on the main app's Netlify Functions; neither is embedded into the client bundle.
 
 The ignore rules build the main app only for app/build inputs and this site only when `download-site/` or its release function changes.
 
