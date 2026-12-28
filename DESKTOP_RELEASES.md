@@ -36,6 +36,14 @@ npm run desktop:build -- --bundles appimage,deb,rpm
 
 Installers are written under `src-tauri/target/<triple>/release/bundle/` for explicit cross-target macOS builds and `src-tauri/target/release/bundle/` otherwise. A release build packages the static `www/` frontend, so it does not need a separate web development server.
 
+For local playback diagnostics only, build a separate Windows app with DevTools enabled:
+
+```sh
+npm run desktop:build:diagnostic
+```
+
+This diagnostic build adds **Developer > Developer Tools** and the **F12** shortcut. Do not publish or distribute diagnostic builds; use the regular `desktop:build` release without the `diagnostics` feature for public installers.
+
 ## GitHub releases
 
 `.github/workflows/desktop-release.yml` builds Windows x64, macOS Apple Silicon and Intel, and Linux x64 installers for `v*` tags and manual workflow runs, then attaches the resulting files to the matching GitHub Release. It requires a matching `download-site/release-notes/vX.Y.Z.md` file. Release actions and Rust tooling are pinned to immutable revisions; the Rust toolchain and NSIS version are fixed for reproducible builds. The Android and desktop release workflows share a concurrency group so they update the same versioned release in sequence instead of racing to create it.

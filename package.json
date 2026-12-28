@@ -8,6 +8,7 @@
     "security:scan": "node scripts/check-public-secrets.js",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
+    "desktop:build:diagnostic": "tauri build --features diagnostics",
     "test": "node --test"
   },
   "keywords": [],

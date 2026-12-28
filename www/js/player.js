@@ -22,9 +22,9 @@ export function createPlayer({ onHistoryChange, onPlayerVisibilityChange }) {
     }
 
     const servers = [
-        ["superembed", "Server 1 (SuperEmbed)"],
-        ["videasy", "Server 2 (Videasy)"],
-        ["vidlink", "Server 3 (VidLink)"],
+        ["vidlink", "Server 1 (VidLink)"],
+        ["superembed", "Server 2 (SuperEmbed)"],
+        ["videasy", "Server 3 (Videasy)"],
         ["smashystream", "Server 4 (SmashyStream)"],
         ["multiembed", "Server 5 (MultiEmbed)"],
         ["vidsrc", "Server 6 (VidSrc Me)"],

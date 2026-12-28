@@ -7071,3 +7071,55 @@ main#browse-page {
   z-index: 100;
   pointer-events: auto;
 }
+
+#browse-page.details-open .app-header {
+  position: fixed;
+  z-index: 10000;
+  top: max(8px, env(safe-area-inset-top), var(--native-safe-area-top));
+  right: var(--hero-inline-gutter);
+  left: var(--hero-inline-gutter);
+  display: flex;
+  width: auto;
+  min-height: 48px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+#browse-page.details-open .app-header .logo,
+#browse-page.details-open .app-header-actions {
+  pointer-events: auto;
+}
+
+#browse-page.details-open .app-header .logo {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(10, 12, 13, 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-size: 0;
+  line-height: 0;
+}
+
+#browse-page.details-open .app-header .logo img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  #browse-page.details-open #details-page .back-button {
+    top: max(64px, calc(env(safe-area-inset-top) + 56px), calc(var(--native-safe-area-top) + 56px));
+  }
+}

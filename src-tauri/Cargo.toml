@@ -5,6 +5,10 @@ description = "MoviesHub desktop application"
 authors = ["MoviesHub"]
 edition = "2021"
 
+[features]
+default = []
+diagnostics = ["tauri/devtools"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.themoviedb.org https://image.tmdb.org https://cruzflix.netlify.app; img-src 'self' asset: http://asset.localhost https://image.tmdb.org data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src https://multiembed.mov https://player.videasy.net https://vidlink.pro https://embed.smashystream.com https://vidsrc.me https://www.2embed.cc https://*.2embed.cc https://*.vidsrc.me https://*.vidsrc.pro https://*.autoembed.cc; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.themoviedb.org https://image.tmdb.org https://cruzflix.netlify.app; img-src 'self' asset: http://asset.localhost https://image.tmdb.org data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src https://multiembed.mov https://player.videasy.net https://vidlink.pro https://embed.smashystream.com https://vidsrc.me https://www.2embed.cc https://*.2embed.cc https://*.vidsrc.me https://*.vidsrc.pro https://*.autoembed.cc https://streamingnow.mov https://anyembed.xyz https://vidsrc.sh; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'"
     }
   },
   "bundle": {
